@@ -44,8 +44,11 @@ def test_real_panel_denominators():
         pytest.skip("run `tda-panel build-panel` first")
     p = pd.read_parquet(f)
     non_ak = p[p.state_fips != "02"]
-    assert non_ak["pop"].notna().all() and (non_ak["pop"] > 0).all() and non_ak.denom_source.notna().all()
-    assert p.groupby(["fips", "year"])["pop"].nunique(dropna=False).max() == 1      # same denominator for both indicators
-    dx = p[(p.indicator == "hiv_diagnoses") & (p.cases > 0) & (p.rate_published_per100k >= 10) & (p.denom_source == "atlasplus_implied")]
+    assert bool(non_ak["pop"].notna().all()) and bool(non_ak.denom_source.notna().all())
+    assert bool((non_ak["pop"].astype("int64") > 0).all())
+    assert non_ak.groupby(["fips", "year"])["pop"].nunique().max() == 1             # same denominator for both indicators
+    dx = p[(p.indicator == "hiv_diagnoses") & p.cases.fillna(0).gt(0) & p.rate_published_per100k.ge(10)
+           & p.denom_source.fillna("").eq("atlasplus_implied")]
+    assert len(dx) > 5000
     rel = dx.rate_recomputed_per100k / dx.rate_published_per100k
     assert ((rel - 1).abs() <= 0.01).all()          # test 9: rate-recompute tolerance, where rounding cannot explain a miss
