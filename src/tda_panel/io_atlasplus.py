@@ -7,6 +7,7 @@ from __future__ import annotations
 import geopandas as gpd
 import pandas as pd
 
+from . import denominators as den
 from . import ehe as ehe_mod
 from . import fips as fips_mod
 from . import suppression as sp
@@ -14,7 +15,7 @@ from .config import Config
 
 PANEL_COLUMNS = [
     "fips", "state_fips", "county_name", "state_abbr", "year", "indicator", "cases", "obs_status", "suppressed",
-    "not_available", "suppression_label", "cases_lo", "cases_hi", "pop", "pop_universe", "denom_source",
+    "not_available", "suppression_label", "cases_lo", "cases_hi", "pop", "pop_universe", "denom_source", "pop_total_census",
     "rate_published_per100k", "rate_recomputed_per100k", "covid_regime", "ehe_county", "ehe_rural_state", "ehe_any",
     "source_file",
 ]
@@ -55,10 +56,10 @@ def build_panel(cfg: Config) -> dict[str, pd.DataFrame]:
     p["state_fips"] = p.fips.str[:2]
     p["suppressed"] = p.obs_status == "suppressed"
     p["not_available"] = p.obs_status == "not_available"
-    p["pop"] = pd.array([pd.NA] * len(p), dtype="Int64")              # TODO(G0-4): external 13+ denominators
-    p["pop_universe"] = p.indicator.map(cfg["indicators"]["pop_universe"])
-    p["denom_source"] = pd.array([pd.NA] * len(p), dtype="string")
-    p["rate_recomputed_per100k"] = float("nan")
+    denom, state_share = den.build(p.assign(rate_published_per100k=p.rate_published_per100k),
+                                   den.load_census_totals(cfg.root / cfg["paths"]["denominators"]))
+    p = p.merge(denom.drop(columns="state_fips"), on=["fips", "year"], how="left", validate="m:1")
+    p["rate_recomputed_per100k"] = (p.cases.astype("Float64") / p["pop"].astype("Float64") * 1e5).astype(float)
     p["covid_regime"] = p.year.isin(cfg["years"]["covid_regime"])
     p = ehe_mod.add_flags(p, ehe_mod.load_ehe(cfg.ref / "ehe_phase1.csv"))
     p = p[PANEL_COLUMNS].sort_values(["indicator", "fips", "year"]).reset_index(drop=True)
@@ -70,4 +71,7 @@ def build_panel(cfg: Config) -> dict[str, pd.DataFrame]:
     assert not any(missing.values()), f"target counties absent from panel: {missing}"
     sizes = p.groupby(["indicator", "fips"]).year.nunique()
     assert sizes.nunique() == 1, "panel is not balanced"
-    return {"panel": p, "ct_regions": ct_regions, "crosswalk_log": cw_log}
+    no_pop = p[p["pop"].isna()]
+    if not set(no_pop.state_fips) <= {"02"}:                       # only Alaska may lack a denominator (out of scope for HIV)
+        raise ValueError(f"missing denominators outside Alaska: {sorted(set(no_pop.fips[no_pop.state_fips != '02']))[:10]}")
+    return {"panel": p, "ct_regions": ct_regions, "crosswalk_log": cw_log, "state_share": state_share}

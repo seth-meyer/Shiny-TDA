@@ -94,3 +94,17 @@ This complements G0-5 (interval-censored estimation); it does not replace it.
   for the Massachusetts entry the PDF text layer drops.
 - **G0-7 update (Seth).** INLA is not available for Seth's R version; `arrow` is installed. Claude cannot install R or INLA on
   the Mac (its shell is a sandboxed Linux VM). BYM2 remains optional and unrun; EB is the smoothing default.
+
+## 2026-11-11 — G0-4a Denominators: "option 3" (Seth)
+
+13+ denominators come from two sources, both preserved, every row tagged in `denom_source`
+(`src/tda_panel/denominators.py`; check in `reports/denominator_check.md`):
+1. `atlasplus_implied` — CDC's own denominator recovered as prevalence cases ÷ prevalence rate × 100,000 (78% of county-years).
+2. `atlasplus_implied_interp` — same county, log-linear between implied years, flat beyond them (9%).
+3. `census_x_state_share` / `_flat` — the 379 non-Alaska counties whose prevalence is never published: Census Vintage 2020
+   total population (`co-est2020.csv`, supplied by Seth) × the state's median 13+ share; 2010/2020 held flat outside the file's
+   range (12%). `pop_total_census` is carried as its own column wherever the Census file has the county-year.
+Validation: with implied denominators the recomputed diagnosis rate matches the published one within 1% in every county-year
+whose published rate is ≥ 10; all 298 larger deviations are one-decimal rounding of rates below 10.
+Rejected: Census totals alone (2010–2020 only, wrong age base: rates 16% low, cross-section distorted by age structure).
+Open: a Vintage 2025 county file would replace the flat extrapolation; Alaska has no denominator (no published prevalence).

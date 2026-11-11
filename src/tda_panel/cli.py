@@ -20,6 +20,10 @@ def build_panel() -> None:
     out["ct_regions"].to_parquet(d / "ct_planning_regions.parquet", index=False)
     out["crosswalk_log"].to_csv(cfg.path("reports", "fips_crosswalk_log.csv"), index=False)
     p = out["panel"]
+    from . import reports
+    out["state_share"].to_csv(cfg.ref / "state_share13.csv", index=False)
+    cfg.path("reports", "denominator_check.md").write_text(reports.denominator_check(p, out["state_share"]), encoding="utf-8")
+    typer.echo(p.drop_duplicates(["fips", "year"]).denom_source.value_counts(dropna=False).to_string())
     typer.echo(f"panel: {len(p):,} rows, {p.fips.nunique():,} counties, {p.year.min()}–{p.year.max()}, indicators {sorted(p.indicator.unique())}")
     typer.echo(out["crosswalk_log"].to_string(index=False))
 

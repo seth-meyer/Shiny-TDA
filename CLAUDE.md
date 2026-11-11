@@ -43,7 +43,9 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - D7 No Takens/delay embeddings.
 - D8 Fixed-pair design: pairs defined in a pre-period window (2012–2014) disjoint from EHE selection years (2016–2017).
 - Gate 0 (G0-*): HIV diagnoses primary, prevalence for robustness; suppressed HIV counts are interval-censored 1–4 (replaces
-  the §3.6 `C_i = 0` rule); CT out of the panel but a supervertex in the complex; denominators not yet sourced; INLA not installed.
+  the §3.6 `C_i = 0` rule); CT out of the panel but a supervertex in the complex; INLA not installed.
+- G0-4a denominators (13+): implied from prevalence cases ÷ rate (primary), interpolated within county, else Census total ×
+  state 13+ share; tagged in `denom_source`; `pop_total_census` kept alongside.
 - G0-8: `obs_status` (positive/zero/suppressed/not_available) is a unit-level datapoint carried through every table,
   the spike report (lower/upper-bound impact analysis) and the app (map layer, transitions, tooltips).
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
@@ -74,7 +76,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done; denominators pending) · 2 smoothing + noise · 3 persistence core ·
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise · 3 persistence core ·
 4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol

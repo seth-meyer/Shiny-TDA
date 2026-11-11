@@ -2,7 +2,7 @@
 paths:
   atlasplus_dir: Data/raw          # read-only raw input (ATLASPLUS_DIR)
   data_root: Data                # same directory as data/ on macOS (case-insensitive); outputs go in Data/{reference,interim,derived}
-  denominators: null             # TODO (G0-4): 13+ county population 2008-2024 not yet sourced
+  denominators: Data/reference/co-est2020.csv   # G0-4a option 3: implied 13+ primary, Census total x state share as fill
 
 indicators:
   primary: hiv_diagnoses
