@@ -28,13 +28,14 @@ suppression:
   hiv_censor_interval: [1, 4]    # G0-5 approved; confirm vs AtlasPlus technical notes before Phase 2
 
 panel:
+  indicators: [hiv_diagnoses, hiv_prevalence]   # G0-6; STIs are out of v1
   include_ct: false              # G0-3: out of panel/event study
   ct_in_complex: supervertex     # sum of the nine planning regions
   target_vintage: 2020
 
 geographies:
-  national_conus: {type: conus}
-  "state:06": {type: state, state_fips: "06", buffer: true}
+  national_conus: {type: conus, exclude_state_fips: ["02", "15", "60", "66", "69", "72", "78"]}
+  "state:06": {type: state, state_fips: "06", buffer: true}   # on disk: Data/derived/geo/state_06/
   islands: connect_nearest       # connect_nearest | isolate | drop
   missing_state_policy: supervertex   # supervertex | hole | impute_uniform
 

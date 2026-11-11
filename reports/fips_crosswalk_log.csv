@@ -1,0 +1,5 @@
+from_fips,to_fips,action,rows_in_raw,result
+51515,51019,already_applied_upstream,0,"absent from raw, as expected"
+46113,46102,already_applied_upstream,0,"absent from raw, as expected"
+02270,02158,already_applied_upstream,0,"absent from raw, as expected"
+02261,02063|02066,retire_split,34,retired 34 rows with no published count

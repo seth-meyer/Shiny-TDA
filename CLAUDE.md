@@ -31,6 +31,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   census.gov / hiv.gov are not reachable from it (PyPI is). Keep virtualenvs **outside** the project folder (`~/.venv-tda` in the VM).
   Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
 - Deleting files in the mount needs explicit permission; git needs it for its lock files.
+- **GUDHI has no Linux-aarch64 wheel**, so it cannot be installed in the VM shell. Run GUDHI steps in Claude's cloud workspace
+  (x86-64) on staged copies, or on the Mac. `complexes.betti_numbers` is a GUDHI-free check. Run CLI as `cd src && python -m tda_panel.cli ...`.
 
 ## 4. Settled decisions (docs/DECISIONS.md has reasons; never contradict silently)
 - D1 Shiny for Python (Core API + modules).  D2 R smooth/econometrics ↔ Python topology/UI via parquet.
@@ -48,7 +50,7 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 
 ## 5. Conventions — no exceptions
-- Vertices = counties, `0..n-1`, stable `vertex_index ↔ fips` per geography (`Data/derived/complex/<geo_id>/vertices.parquet`).
+- Vertices = counties, `0..n-1`, stable `vertex_index ↔ fips` per geography (`Data/derived/geo/<geo_id>/vertices.parquet`; `state:06` → `state_06/`).
 - `f_t(v) = log(theta_hat_vt × 100000)`.
 - Filtration: **superlevel sets of f**, computed as GUDHI lower-star (sublevel) of `g = −f`.
 - Storage is **superlevel**: finite class has `birth = f(birth vertex) ≥ death = f(death vertex)`, `persistence = birth − death ≥ 0`.
@@ -72,7 +74,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (→ **Gate 0**) · 1 panel + geography · 2 smoothing + noise · 3 persistence core ·
+0 setup + inventory (done) · 1 panel + geography (done; denominators pending) · 2 smoothing + noise · 3 persistence core ·
 4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol

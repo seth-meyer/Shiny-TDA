@@ -69,3 +69,28 @@ report `reports/suppression_profile.md`). Consequences for later phases — thes
 - **Phase 6 app:** `obs_status` map layer with the year slider (spread over time), status-transition view, and status shown in
   diagram-point tooltips for peak and col.
 This complements G0-5 (interval-censored estimation); it does not replace it.
+
+## 2026-11-11 — Phase 1 (Claude; flag any you disagree with)
+
+- **P1-a Panel scope.** The canonical panel holds `hiv_diagnoses` and `hiv_prevalence` only (G0-6). STIs stay in the raw file.
+- **P1-b Crosswalk.** `Data/reference/fips_crosswalk.csv` adds an `action` column to the §4.3 schema
+  (`recode | retire_split | already_applied_upstream`). 02261 (Valdez-Cordova) is retired without splitting: its 34 HIV rows
+  carry no published count. The code raises if a retired code ever carries a published count, or if any FIPS is unmapped.
+- **P1-c Geography directories.** Derived geography lives in `Data/derived/geo/<geo_id>/` (the §5 layout; §3.1 says `complex/`).
+  `state:06` is stored as `state_06` (a colon is not a safe directory name). `_us/` caches the nerve of all 3,221 counties.
+- **P1-d Supervertex id.** Connecticut's supervertex has `fips = "09000"`, `is_supervertex = True`, `member_fips` = its 8 counties.
+  The complex is the image of the nerve under the map collapsing those 8 vertices (degenerate simplices dropped).
+- **P1-e Buffer enclaves (extends D11).** A state buffer ring also includes any outside county all of whose neighbours are
+  already in the geography. Without this, Storey County NV (surrounded by Washoe, Lyon and Carson City, none of which it needs
+  to touch California) left a structural hole in `state:06`: β1 = 1 from the buffer's shape, not from data.
+- **P1-f Water adjacency.** 124 nerve edges join counties whose clipped polygons are > 2 km apart (e.g. Milwaukee WI – Ottawa MI
+  across Lake Michigan). Kept, per §3.2. They can serve as cols/merge paths; the land-only robustness run is Phase 5.
+- **P1-g Betti numbers without GUDHI.** `complexes.betti_numbers` (GF(2) column reduction) is used for structural checks and
+  will serve as a second oracle for GUDHI in Phase 3.
+- **P1-h GUDHI platform.** GUDHI 3.13 has no Linux-aarch64 wheel, and Claude's shell on Seth's machine is Linux-aarch64. It
+  installs normally on macOS (`uv sync`). Claude runs GUDHI-dependent steps in its cloud workspace (x86-64) on staged copies;
+  GUDHI-dependent tests use `pytest.importorskip("gudhi")`.
+- **P1-i EHE list source.** See `Data/reference/SOURCES.md`: PDF for 47 counties + DC + San Juan + 7 states; archived HIV.gov page
+  for the Massachusetts entry the PDF text layer drops.
+- **G0-7 update (Seth).** INLA is not available for Seth's R version; `arrow` is installed. Claude cannot install R or INLA on
+  the Mac (its shell is a sandboxed Linux VM). BYM2 remains optional and unrun; EB is the smoothing default.

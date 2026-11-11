@@ -1,0 +1,6 @@
+from_fips,to_fips,effective_year,weight,action,note
+51515,51019,2013,1,already_applied_upstream,"Bedford (independent) city VA changed to town status and added to Bedford County, effective 2013-07-01"
+46113,46102,2015,1,already_applied_upstream,"Shannon County SD changed name and code to Oglala Lakota County, effective 2015-05-01"
+02270,02158,2015,1,already_applied_upstream,"Wade Hampton Census Area AK changed name and code to Kusilvak Census Area, effective 2015-07-01"
+02261,02063,2019,,retire_split,"Valdez-Cordova Census Area AK split into Chugach (02-063) and Copper River (02-066), effective 2019-01-02; weight needs population shares"
+02261,02066,2019,,retire_split,"Valdez-Cordova Census Area AK split into Chugach (02-063) and Copper River (02-066), effective 2019-01-02; weight needs population shares"

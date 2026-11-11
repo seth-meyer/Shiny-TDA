@@ -1,6 +1,6 @@
 # TDA-EHE — topological panel analysis of county HIV data
 
-Status: **Phase 0 complete, waiting at Gate 0** (see `docs/GATE0.md`, `docs/PROGRESS.md`).
+Status: **Phases 0–1 complete; Phase 2 waits on denominators** (see `docs/PROGRESS.md`).
 
 ## Setup (macOS)
 ```bash
@@ -8,11 +8,16 @@ cd "~/Desktop/Workshop/Shiny Projects/TDA-EHE"
 uv sync                      # R: renv::restore(); builds .venv from uv.lock (Python 3.12)
 ```
 
-## What runs today
+## What runs today (in this order)
 ```bash
 uv run python scripts/inventory_atlasplus.py --atlas-dir Data/raw --out docs/DATA_DICTIONARY.md
+uv run python scripts/build_ehe_reference.py          # Data/reference/ehe_phase1.csv
+uv run python scripts/build_suppression_profile.py --raw Data/raw/atlas_all.parquet
+uv run tda-panel build-panel                          # Data/interim/panel_county_year.parquet
+uv run tda-panel build-geo                            # Data/derived/geo/*, reports/adjacency_validation.md (~2 min first time)
+uv run pytest -q
 ```
-The CLI pipeline (`tda-panel build-panel | build-geo | smooth | persist | spike | ...`) and the app arrive in Phases 1–6.
+Smoothing, persistence, the spike report and the app arrive in Phases 2–6.
 
 ## Where things are
 - `docs/BUILD_PROMPT.md` — full specification. `CLAUDE.md` — condensed standing instructions.

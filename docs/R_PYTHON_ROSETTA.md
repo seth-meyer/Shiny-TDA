@@ -31,3 +31,19 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Nullable integer | `integer` with `NA_integer_` | pandas `Int64` (capital I); plain `int64` cannot hold NA |
 | Project env / lockfile | `renv::restore()` from `renv.lock` | `uv sync` from `uv.lock` |
 | CLI args | `optparse` / `commandArgs()` | `argparse` (scripts), `typer` (the `tda-panel` CLI) |
+
+## Added in Phase 1
+
+| Task | R | Python |
+|---|---|---|
+| Read a shapefile from a zip | `sf::st_read("/vsizip/x.zip")` | `geopandas.read_file("zip://x.zip")` |
+| Attributes only, no geometry | `sf::st_drop_geometry()` | `read_file(..., ignore_geometry=True)` |
+| Which polygons intersect | `sf::st_intersects(x, x)` | `shapely.STRtree(geoms).query(geoms, predicate="intersects")` |
+| Shared boundary of two polygons | `sf::st_intersection(a, b)` | `shapely.intersection(a, b)` (vectorized over arrays) |
+| Dissolve by group | `dplyr::group_by() \|> summarise()` on an sf object | `gdf.dissolve(by=...)` |
+| Reproject | `sf::st_transform(x, 5070)` | `gdf.to_crs(5070)` |
+| Lag within group | `dplyr::lag()` after `group_by()` | `df.groupby(keys).col.shift(1)` |
+| Checked join | `dplyr::left_join(relationship = "one-to-one")` | `df.merge(..., validate="1:1")` |
+| Config file | `yaml::read_yaml()` | `yaml.safe_load()` |
+| CLI with subcommands | `Rscript` + `optparse` | `typer` (`tda-panel build-panel`) |
+| Assert in a pipeline | `stopifnot()` | `assert` / `raise ValueError` |

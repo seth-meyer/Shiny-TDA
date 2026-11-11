@@ -1,0 +1,58 @@
+fips,name,type
+04013,"Maricopa County, Arizona",county
+06001,"Alameda County, California",county
+06037,"Los Angeles County, California",county
+06059,"Orange County, California",county
+06065,"Riverside County, California",county
+06067,"Sacramento County, California",county
+06071,"San Bernardino County, California",county
+06073,"San Diego County, California",county
+06075,"San Francisco County, California",county
+12011,"Broward County, Florida",county
+12031,"Duval County, Florida",county
+12057,"Hillsborough County, Florida",county
+12086,"Miami-Dade County, Florida",county
+12095,"Orange County, Florida",county
+12099,"Palm Beach County, Florida",county
+12103,"Pinellas County, Florida",county
+13067,"Cobb County, Georgia",county
+13089,"DeKalb County, Georgia",county
+13121,"Fulton County, Georgia",county
+13135,"Gwinnett County, Georgia",county
+17031,"Cook County, Illinois",county
+18097,"Marion County, Indiana",county
+22033,"East Baton Rouge Parish, Louisiana",county
+22071,"Orleans Parish, Louisiana",county
+24510,"Baltimore City, Maryland",county
+24031,"Montgomery County, Maryland",county
+24033,"Prince George's County, Maryland",county
+25025,"Suffolk County, Massachusetts",county
+26163,"Wayne County, Michigan",county
+32003,"Clark County, Nevada",county
+34013,"Essex County, New Jersey",county
+34017,"Hudson County, New Jersey",county
+36005,"Bronx County, New York",county
+36047,"Kings County, New York",county
+36061,"New York County, New York",county
+36081,"Queens County, New York",county
+37119,"Mecklenburg County, North Carolina",county
+39035,"Cuyahoga County, Ohio",county
+39049,"Franklin County, Ohio",county
+39061,"Hamilton County, Ohio",county
+42101,"Philadelphia County, Pennsylvania",county
+47157,"Shelby County, Tennessee",county
+48029,"Bexar County, Texas",county
+48113,"Dallas County, Texas",county
+48201,"Harris County, Texas",county
+48439,"Tarrant County, Texas",county
+48453,"Travis County, Texas",county
+53033,"King County, Washington",county
+11001,"Washington, DC",district
+72127,"San Juan Municipio, Puerto Rico",municipio
+01000,Alabama,state
+05000,Arkansas,state
+21000,Kentucky,state
+28000,Mississippi,state
+29000,Missouri,state
+40000,Oklahoma,state
+45000,South Carolina,state
