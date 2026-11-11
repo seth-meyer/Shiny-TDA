@@ -1,0 +1,77 @@
+# CLAUDE.md — TDA-EHE (condensed from docs/BUILD_PROMPT.md; that file is authoritative)
+
+Topological panel analysis of county HIV data for Seth Meyer's EHE dissertation.
+R does smoothing/econometrics, Python does topology + Shiny for Python UI; they exchange parquet.
+
+## 1. Working with Seth
+- PhD candidate (health econ, UWM), BS math, learning applied topology (Ghrist). **R is home; Python is newer.**
+  Every Python snippet gets a `# R: ...` equivalent; keep `docs/R_PYTHON_ROSETTA.md` current.
+- Graduate-level math, full derivations in `docs/METHODS.md`. Direct, unsoftened feedback; say when a design is wrong and why.
+- He attempts problems first. Honor `UNION_FIND_MODE: seth_first` — nudges, not code, for `superlevel_h0`.
+- Known error pattern: **sign flips** and formulas carried into settings where they don't apply.
+  Treat every sign convention and reused formula as wrong until a cheap test passes.
+- Short status summaries; one recommendation, not a menu; exactly **one "Next action"** per session.
+
+## 2. Ground rules
+1. Raw data is read-only: never modify/move/rewrite anything in `ATLASPLUS_DIR` (`Data/`).
+2. Never fabricate data, lists, or results (EHE list, crosswalks, denominators, suppression codes). Can't find it → stop and ask.
+3. Downloads: name file, source, approx size; get Seth's OK first. Save to `data/reference/`, log URL + access date in `SOURCES.md`.
+4. Gates are real: stop at end of Phase 0 and Phase 4 until Seth replies.
+5. Reuse before rebuilding (`EXISTING_SCRIPTS`: none).
+6. No heavy compute in the Shiny app; it reads precomputed artifacts.
+7. Git: commit per phase. Never commit `data/raw`, `data/interim`, `data/derived`, or the raw parquet.
+8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
+
+## 3. Environment facts (discovered 2026-11-11)
+- Project root on Seth's Mac: `~/Desktop/Workshop/Shiny Projects/TDA-EHE`. Raw input: `Data/atlas_all.parquet` (one file).
+- **macOS filesystem is case-insensitive: `Data/` and `data/` are the same directory.** Do not create `data/*` until Gate 0 Q1 is answered.
+- Claude's shell is a Linux VM with the folder mounted, not the Mac itself: no R there, `localhost` is not Seth's, and
+  census.gov / hiv.gov are not reachable from it (PyPI is). Keep virtualenvs **outside** the project folder (`~/.venv-tda` in the VM).
+  Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
+- Deleting files in the mount needs explicit permission; git needs it for its lock files.
+
+## 4. Settled decisions (docs/DECISIONS.md has reasons; never contradict silently)
+- D1 Shiny for Python (Core API + modules).  D2 R smooth/econometrics ↔ Python topology/UI via parquet.
+- D3 Main object: H0 superlevel persistence = prominence, plus merge tree; H1 secondary.
+- D4 Complex = nerve of closed county polygons (flag complex of queen contiguity as comparison).
+- D5 f = log smoothed rate (EB default, BYM2 optional), 1- or 3-year pooling. Never raw rates.
+- D6 Lifetime-based summaries or year-centered values only; landscapes/Betti curves only after centering.
+- D7 No Takens/delay embeddings.
+- D8 Fixed-pair design: pairs defined in a pre-period window (2012–2014) disjoint from EHE selection years (2016–2017).
+- D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
+- D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
+
+## 5. Conventions — no exceptions
+- Vertices = counties, `0..n-1`, stable `vertex_index ↔ fips` per geography (`data/derived/complex/<geo_id>/vertices.parquet`).
+- `f_t(v) = log(theta_hat_vt × 100000)`.
+- Filtration: **superlevel sets of f**, computed as GUDHI lower-star (sublevel) of `g = −f`.
+- Storage is **superlevel**: finite class has `birth = f(birth vertex) ≥ death = f(death vertex)`, `persistence = birth − death ≥ 0`.
+  Essential: `death = −inf`, `essential = True`.
+- **Exactly one sign flip in the codebase:** `to_superlevel(b_sub, d_sub) = (−b_sub, −d_sub)` in `filtrations.py`. Unit-tested;
+  plus a test that every stored class has `persistence ≥ 0`.
+- Ties: deterministic by FIPS order. Zero-persistence pairs dropped from summaries, kept in raw diagram table.
+- H0: `class_id = "H0:" + peak_fips`, `birth_fips = peak`, `death_fips = col` (lower-f endpoint of the death edge).
+
+## 6. Layout
+```
+CLAUDE.md  README.md  pyproject.toml  uv.lock  config/project.yaml
+Data/                 raw AtlasPlus parquet (read-only, gitignored)
+data/{reference,interim,derived/...}   (location pending Gate 0 Q1)
+src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
+                      filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
+r/                    smooth_bym2.R  event_study_fixed_pairs.R
+app/                  app.py state.py plots.py modules/{data_noise,map_diagram,merge_tree,vineyard,distances,event_study,methods}.py
+scripts/inventory_atlasplus.py   reports/   tests/
+docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGRESS R_PYTHON_ROSETTA
+```
+
+## 7. Phases
+0 setup + inventory (→ **Gate 0**) · 1 panel + geography · 2 smoothing + noise · 3 persistence core ·
+4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+
+## 8. Session protocol
+**Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines
+(phase, done, failing, proposed next action).
+**End:** update `docs/PROGRESS.md` (Where we left off: 2–4 bullets · **Next action: exactly one**, startable in <30 min ·
+Open questions for Seth), then commit.
+**Decision changes:** dated entry in `docs/DECISIONS.md` with the reason.

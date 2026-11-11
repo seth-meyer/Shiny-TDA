@@ -1,0 +1,47 @@
+# Project configuration. Values marked GATE0 are proposals awaiting Seth's answer (docs/GATE0.md).
+paths:
+  atlasplus_dir: Data            # read-only raw input (ATLASPLUS_DIR)
+  data_root: data                # GATE0 Q1: collides with Data/ on case-insensitive macOS
+  denominators: null             # GATE0 Q4: no population column in the raw file
+
+indicators:
+  primary: hiv_diagnoses         # GATE0 Q6
+  available: [hiv_diagnoses, hiv_prevalence, chlamydia, gonorrhea, primary_and_secondary_syphilis]
+  pop_universe:                  # in-file evidence only (implied-pop ratio ~0.84); confirm vs denominators
+    hiv_diagnoses: 13plus
+    hiv_prevalence: 13plus
+    chlamydia: all_ages
+    gonorrhea: all_ages
+    primary_and_secondary_syphilis: all_ages
+
+years:
+  hiv: [2008, 2024]
+  sti: [2000, 2023]
+  covid_regime: [2020]
+  ehe_selection_years: [2016, 2017]
+  pre_period_window: [2012, 2014]     # must not overlap ehe_selection_years (asserted in code + test 14)
+  pooling_windows: [1, 3]
+
+suppression:
+  labels: {suppressed: "Data suppressed", not_available: "Data not available"}
+  hiv_censor_interval: [1, 4]    # GATE0 Q5: published HIV counts are 0 or >=5
+
+panel:
+  include_ct: false              # GATE0 Q3
+  target_vintage: 2020
+
+geographies:
+  national_conus: {type: conus}
+  "state:06": {type: state, state_fips: "06", buffer: true}
+  islands: connect_nearest       # connect_nearest | isolate | drop
+  missing_state_policy: supervertex   # GATE0 Q2/Q3: supervertex | hole | impute_uniform
+
+smoothing:
+  default: eb_global
+  methods: [eb_global, eb_local, bym2]
+
+features:
+  union_find_mode: seth_first
+  merge_tree: false              # stays false until Seth's superlevel_h0 passes tests
+
+bootstrap: {B: 200, seed: 20261111}

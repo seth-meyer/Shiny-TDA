@@ -1,0 +1,42 @@
+[project]
+name = "tda-panel"
+version = "0.0.1"
+description = "Topological panel analysis of county HIV data (EHE) - persistence core, CLI and Shiny for Python app"
+requires-python = ">=3.12,<3.13"
+# Exact pins live in uv.lock (`uv sync` reproduces them). Lower bounds here only.
+# Licensing: GUDHI core is MIT (some modules pull GPL deps such as CGAL - we use SimplexTree,
+# bottleneck and wasserstein only; re-check before any distribution). No giotto-tda. No Streamlit.
+dependencies = [
+    "shiny>=1.7",
+    "shinywidgets",
+    "plotly",
+    "pandas",
+    "pyarrow",
+    "geopandas",
+    "shapely>=2",
+    "pyogrio",
+    "numpy",
+    "scipy",
+    "gudhi",
+    "POT",
+    "pyyaml",
+    "typer",
+    "matplotlib",
+    "tabulate",
+]
+
+[dependency-groups]
+dev = ["pytest", "hypothesis"]
+
+[project.scripts]
+tda-panel = "tda_panel.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tda_panel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

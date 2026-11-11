@@ -1,0 +1,17 @@
+# raw / generated data (ground rule 7). NOTE: macOS is case-insensitive, Data/ == data/
+Data/*.parquet
+data/raw/
+data/interim/
+data/derived/
+data/reference/*.zip
+data/reference/tiger/
+data/reference/cb/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.DS_Store
+.Rhistory
+.Rproj.user/
+reports/*.png
