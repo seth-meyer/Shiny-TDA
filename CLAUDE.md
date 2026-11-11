@@ -42,6 +42,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - D8 Fixed-pair design: pairs defined in a pre-period window (2012–2014) disjoint from EHE selection years (2016–2017).
 - Gate 0 (G0-*): HIV diagnoses primary, prevalence for robustness; suppressed HIV counts are interval-censored 1–4 (replaces
   the §3.6 `C_i = 0` rule); CT out of the panel but a supervertex in the complex; denominators not yet sourced; INLA not installed.
+- G0-8: `obs_status` (positive/zero/suppressed/not_available) is a unit-level datapoint carried through every table,
+  the spike report (lower/upper-bound impact analysis) and the app (map layer, transitions, tooltips).
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 

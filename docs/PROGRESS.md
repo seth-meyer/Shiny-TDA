@@ -13,6 +13,8 @@
 ## Where we left off (2026-11-11)
 - Gate 0 passed. Raw file is `Data/raw/atlas_all.parquet`, now with Alabama HIV 2008–2024 (342,702 rows; backup kept).
 - Approved: interval-censored handling of suppressed HIV counts; CT as supervertex; `hiv_diagnoses` primary.
+- Observation status is now a unit-level datapoint (G0-8): tables in `Data/interim/obs_status_*.parquet`, report in
+  `reports/suppression_profile.md` (+ PNG). Maps of it wait for the county shapes.
 - Not started: Phase 1. It needs reference files that Claude's shell cannot download.
 
 ## Next action

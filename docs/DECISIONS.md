@@ -53,3 +53,19 @@ Dated entries. Never contradict an entry silently: add a new dated entry with th
 - **G0-6 Primary indicator.** `hiv_diagnoses`; `hiv_prevalence` as the low-noise robustness surface. STIs out of v1.
 - **G0-7 R.** `sf`, `spdep`, `fixest` installed; **INLA not installed** → BYM2 stays optional and unrun (install line is in
   build prompt §3.6). `arrow` was not in the pasted result — unconfirmed; R cannot read the parquet exchange files without it.
+
+## 2026-11-11 — G0-8 Observation status is a unit-level datapoint (Seth)
+
+Suppression is data, not a nuisance flag. Every county-year-indicator carries `obs_status ∈ {positive, zero, suppressed,
+not_available}` plus `cases_lo`/`cases_hi`, `prev_status`, `status_changed`, `run_length`
+(`src/tda_panel/suppression.py`; tables `Data/interim/obs_status_county_year.parquet` and `..._county_profile.parquet`;
+report `reports/suppression_profile.md`). Consequences for later phases — these extend the build prompt:
+- **§4.2 panel:** add `obs_status`, `cases_lo`, `cases_hi` (the boolean `suppressed` stays, derived from `obs_status`).
+- **Phase 2 smoothed tables:** carry `obs_status`; report shrinkage and posterior SD by status.
+- **Phase 3 diagrams / merge trees:** add `peak_status`, `col_status` for every H0 class (and for fixed pairs, per year).
+- **Phase 4 spike report, new section "Impact of suppression":** diagrams recomputed with every suppressed count set to its
+  lower bound (1) and to its upper bound (4); bottleneck distance between the two and to the posterior-mean diagram; share of
+  top-50 peaks/cols that are suppressed; which pairings change.
+- **Phase 6 app:** `obs_status` map layer with the year slider (spread over time), status-transition view, and status shown in
+  diagram-point tooltips for peak and col.
+This complements G0-5 (interval-censored estimation); it does not replace it.
