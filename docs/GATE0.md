@@ -112,3 +112,9 @@ published counts, but **cols are often small counties**, so `prominence = f(peak
 
 **Q7. R.** I can write `r/*.R` but cannot run them or confirm INLA/sf/spdep/arrow/fixest are installed. Recommend you run
 `Rscript -e 'sapply(c("INLA","sf","spdep","arrow","fixest"), requireNamespace, quietly=TRUE)'` and paste the result.
+
+## 5. Resolutions (2026-11-11)
+All seven questions are answered; see `docs/DECISIONS.md` "Gate 0 answers". F2 (Alabama) is resolved: the parquet now has
+342,702 rows and all 50 states + DC + PR for HIV. Alabama HIV diagnoses: 570 of 1,139 county-years suppressed, 154 zeros,
+smallest published non-zero count 5 — same pattern as the rest. The F7 noise table predates Alabama (+67 counties); it is
+recomputed properly in Phase 2 once real denominators exist.

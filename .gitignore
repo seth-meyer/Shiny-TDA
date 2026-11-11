@@ -1,11 +1,11 @@
-# raw / generated data (ground rule 7). NOTE: macOS is case-insensitive, Data/ == data/
-Data/*.parquet
-data/raw/
-data/interim/
-data/derived/
-data/reference/*.zip
-data/reference/tiger/
-data/reference/cb/
+# Raw and generated data are never committed (ground rule 7).
+# The directory is spelled Data/ on disk; macOS treats data/ as the same path.
+Data/raw/
+Data/interim/
+Data/derived/
+Data/reference/*.zip
+Data/reference/tiger/
+Data/reference/cb/
 .venv/
 __pycache__/
 *.pyc

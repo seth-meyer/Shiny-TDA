@@ -1,11 +1,12 @@
-# Project configuration. Values marked GATE0 are proposals awaiting Seth's answer (docs/GATE0.md).
+# Project configuration. Gate 0 answers are recorded in docs/DECISIONS.md (G0-*).
 paths:
-  atlasplus_dir: Data            # read-only raw input (ATLASPLUS_DIR)
-  data_root: data                # GATE0 Q1: collides with Data/ on case-insensitive macOS
-  denominators: null             # GATE0 Q4: no population column in the raw file
+  atlasplus_dir: Data/raw          # read-only raw input (ATLASPLUS_DIR)
+  data_root: Data                # same directory as data/ on macOS (case-insensitive); outputs go in Data/{reference,interim,derived}
+  denominators: null             # TODO (G0-4): 13+ county population 2008-2024 not yet sourced
 
 indicators:
-  primary: hiv_diagnoses         # GATE0 Q6
+  primary: hiv_diagnoses
+  robustness: hiv_prevalence
   available: [hiv_diagnoses, hiv_prevalence, chlamydia, gonorrhea, primary_and_secondary_syphilis]
   pop_universe:                  # in-file evidence only (implied-pop ratio ~0.84); confirm vs denominators
     hiv_diagnoses: 13plus
@@ -24,21 +25,22 @@ years:
 
 suppression:
   labels: {suppressed: "Data suppressed", not_available: "Data not available"}
-  hiv_censor_interval: [1, 4]    # GATE0 Q5: published HIV counts are 0 or >=5
+  hiv_censor_interval: [1, 4]    # G0-5 approved; confirm vs AtlasPlus technical notes before Phase 2
 
 panel:
-  include_ct: false              # GATE0 Q3
+  include_ct: false              # G0-3: out of panel/event study
+  ct_in_complex: supervertex     # sum of the nine planning regions
   target_vintage: 2020
 
 geographies:
   national_conus: {type: conus}
   "state:06": {type: state, state_fips: "06", buffer: true}
   islands: connect_nearest       # connect_nearest | isolate | drop
-  missing_state_policy: supervertex   # GATE0 Q2/Q3: supervertex | hole | impute_uniform
+  missing_state_policy: supervertex   # supervertex | hole | impute_uniform
 
 smoothing:
   default: eb_global
-  methods: [eb_global, eb_local, bym2]
+  methods: [eb_global, eb_local, bym2]   # bym2 needs INLA, not installed (G0-7)
 
 features:
   union_find_mode: seth_first

@@ -27,3 +27,29 @@ Dated entries. Never contradict an entry silently: add a new dated entry with th
   Linux VM, Seth's machine is macOS — a shared `.venv` would be wrong on one of them.
 - **P0-c (proposed, not adopted):** treat "Data suppressed" HIV counts as interval-censored `y ∈ {1,…,4}` instead of the §3.6 rule
   `C_i = 0 ⇒ θ̂_i = m`. See `docs/GATE0.md` Q5. Changes §3.6; needs Seth's sign-off.
+
+## 2026-11-11 — Gate 0 answers (Seth)
+
+- **G0-1 Layout.** Seth moved the raw file to `Data/raw/atlas_all.parquet`. `ATLASPLUS_DIR = Data/raw`. Outputs go in
+  `Data/{reference,interim,derived}` — the on-disk directory is spelled `Data` (macOS treats `data/` as the same path; git inside
+  Claude's Linux shell does not, so `.gitignore` and code use the `Data/` spelling).
+- **P0-d Alabama HIV added to the raw parquet — a one-time, explicitly authorized exception to ground rule 1.**
+  Source: `Data/raw/AP AL HIV 2017-2024.csv` (AtlasPlus export printed 2026-11-11; ages ≥13, all races, both sexes, all transmission
+  categories). Script: `scripts/add_alabama_hiv.py`. Added 2,278 rows = 67 counties × 17 years × 2 indicators, appended after the
+  original 340,424 rows, which are unchanged (verified by frame equality). Backup of the original:
+  `Data/raw/backup/atlas_all.parquet.pre-alabama.bak` (md5 2719f51c5a1e649193b967430de1649b).
+  **Note:** the file name and Seth's message say 2017–2024, but the export contains 2008–2024. All 17 years were loaded, to match
+  every other state and because the D8 pre-period (2012–2014) needs them. To restrict to 2017–2024 instead: restore the backup
+  and re-run with a year filter.
+- **G0-3 Connecticut.** Agreed: `include_ct: false` for the panel and event study; in the complex CT is a supervertex whose
+  count is the sum of the nine planning regions. (Refines D10.)
+- **G0-4 Denominators.** Not available yet. Flagged; blocks `pop`, `rate_recomputed`, the denominator check, and EB smoothing
+  (Phase 2). Phase 1 geography/complex work does not depend on it. 2008–2009 need the 2000–2010 intercensal series.
+- **G0-5 Suppression (changes §3.6; adopts P0-c).** "Data suppressed" HIV counts are interval-censored `y ∈ {1,…,4}`;
+  `θ̂_i = E[θ_i | 1 ≤ y_i ≤ 4]` under the gamma–Poisson model, prior moments estimated respecting the censoring, pooled windows
+  sum the bounds. "Data not available" keeps `θ̂ = m`. Alaska is the exception (publishes no zeros) — moot while `ak` is out.
+  The 1–4 rule must still be confirmed against AtlasPlus technical notes before Phase 2. Derivation goes in `docs/METHODS.md`;
+  add tests: censored posterior mean lies in `(0, ∞)`, exceeds the uncensored-zero posterior mean, and reduces to §3.6 when uncensored.
+- **G0-6 Primary indicator.** `hiv_diagnoses`; `hiv_prevalence` as the low-noise robustness surface. STIs out of v1.
+- **G0-7 R.** `sf`, `spdep`, `fixest` installed; **INLA not installed** → BYM2 stays optional and unrun (install line is in
+  build prompt §3.6). `arrow` was not in the pasted result — unconfirmed; R cannot read the parquet exchange files without it.

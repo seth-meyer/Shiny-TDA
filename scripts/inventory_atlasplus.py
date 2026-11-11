@@ -4,7 +4,7 @@ Read-only: opens every *.parquet under ATLASPLUS_DIR and writes a Markdown data
 dictionary. Column roles are *detected* from dtypes/values, never assumed from names.
 
 Usage:
-    python scripts/inventory_atlasplus.py --atlas-dir Data --out docs/DATA_DICTIONARY.md
+    python scripts/inventory_atlasplus.py --atlas-dir Data/raw --out docs/DATA_DICTIONARY.md
 
 R equivalents are noted inline (# R: ...). The whole script is roughly
 arrow::read_parquet() |> dplyr::count()/summarise() |> knitr::kable().

@@ -10,7 +10,7 @@ uv sync                      # R: renv::restore(); builds .venv from uv.lock (Py
 
 ## What runs today
 ```bash
-uv run python scripts/inventory_atlasplus.py --atlas-dir Data --out docs/DATA_DICTIONARY.md
+uv run python scripts/inventory_atlasplus.py --atlas-dir Data/raw --out docs/DATA_DICTIONARY.md
 ```
 The CLI pipeline (`tda-panel build-panel | build-geo | smooth | persist | spike | ...`) and the app arrive in Phases 1–6.
 

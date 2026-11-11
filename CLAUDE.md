@@ -13,18 +13,20 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - Short status summaries; one recommendation, not a menu; exactly **one "Next action"** per session.
 
 ## 2. Ground rules
-1. Raw data is read-only: never modify/move/rewrite anything in `ATLASPLUS_DIR` (`Data/`).
+1. Raw data is read-only: never modify/move/rewrite anything in `ATLASPLUS_DIR` (`Data/raw/`). The single authorized
+   exception already happened (Alabama HIV append, DECISIONS P0-d); it does not license further edits.
 2. Never fabricate data, lists, or results (EHE list, crosswalks, denominators, suppression codes). Can't find it → stop and ask.
-3. Downloads: name file, source, approx size; get Seth's OK first. Save to `data/reference/`, log URL + access date in `SOURCES.md`.
+3. Downloads: name file, source, approx size; get Seth's OK first. Save to `Data/reference/`, log URL + access date in `SOURCES.md`.
 4. Gates are real: stop at end of Phase 0 and Phase 4 until Seth replies.
 5. Reuse before rebuilding (`EXISTING_SCRIPTS`: none).
 6. No heavy compute in the Shiny app; it reads precomputed artifacts.
-7. Git: commit per phase. Never commit `data/raw`, `data/interim`, `data/derived`, or the raw parquet.
+7. Git: commit per phase. Never commit `Data/raw`, `Data/interim`, `Data/derived`.
 8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
 
 ## 3. Environment facts (discovered 2026-11-11)
-- Project root on Seth's Mac: `~/Desktop/Workshop/Shiny Projects/TDA-EHE`. Raw input: `Data/atlas_all.parquet` (one file).
-- **macOS filesystem is case-insensitive: `Data/` and `data/` are the same directory.** Do not create `data/*` until Gate 0 Q1 is answered.
+- Project root on Seth's Mac: `~/Desktop/Workshop/Shiny Projects/TDA-EHE`. Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
+- **macOS filesystem is case-insensitive: `Data/` and `data/` are the same directory.** Always spell it `Data/` (git in the
+  Linux shell is case-sensitive). Outputs: `Data/{reference,interim,derived}`.
 - Claude's shell is a Linux VM with the folder mounted, not the Mac itself: no R there, `localhost` is not Seth's, and
   census.gov / hiv.gov are not reachable from it (PyPI is). Keep virtualenvs **outside** the project folder (`~/.venv-tda` in the VM).
   Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
@@ -38,11 +40,13 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - D6 Lifetime-based summaries or year-centered values only; landscapes/Betti curves only after centering.
 - D7 No Takens/delay embeddings.
 - D8 Fixed-pair design: pairs defined in a pre-period window (2012–2014) disjoint from EHE selection years (2016–2017).
+- Gate 0 (G0-*): HIV diagnoses primary, prevalence for robustness; suppressed HIV counts are interval-censored 1–4 (replaces
+  the §3.6 `C_i = 0` rule); CT out of the panel but a supervertex in the complex; denominators not yet sourced; INLA not installed.
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 
 ## 5. Conventions — no exceptions
-- Vertices = counties, `0..n-1`, stable `vertex_index ↔ fips` per geography (`data/derived/complex/<geo_id>/vertices.parquet`).
+- Vertices = counties, `0..n-1`, stable `vertex_index ↔ fips` per geography (`Data/derived/complex/<geo_id>/vertices.parquet`).
 - `f_t(v) = log(theta_hat_vt × 100000)`.
 - Filtration: **superlevel sets of f**, computed as GUDHI lower-star (sublevel) of `g = −f`.
 - Storage is **superlevel**: finite class has `birth = f(birth vertex) ≥ death = f(death vertex)`, `persistence = birth − death ≥ 0`.
@@ -55,8 +59,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 ## 6. Layout
 ```
 CLAUDE.md  README.md  pyproject.toml  uv.lock  config/project.yaml
-Data/                 raw AtlasPlus parquet (read-only, gitignored)
-data/{reference,interim,derived/...}   (location pending Gate 0 Q1)
+Data/raw/             AtlasPlus parquet (read-only, gitignored) + backup/
+Data/{reference,interim,derived/...}
 src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
                       filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
 r/                    smooth_bym2.R  event_study_fixed_pairs.R
