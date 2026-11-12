@@ -1,6 +1,6 @@
 # TDA-EHE — topological panel analysis of county HIV data
 
-Status: **Phases 0–1 complete; Phase 2 waits on denominators** (see `docs/PROGRESS.md`).
+Status: **Phases 0–2 complete; Phase 3 (persistence) is next** (see `docs/PROGRESS.md`).
 
 ## Setup (macOS)
 ```bash
@@ -15,9 +15,10 @@ uv run python scripts/build_ehe_reference.py          # Data/reference/ehe_phase
 uv run python scripts/build_suppression_profile.py --raw Data/raw/atlas_all.parquet
 uv run tda-panel build-panel                          # Data/interim/panel_county_year.parquet
 uv run tda-panel build-geo                            # Data/derived/geo/*, reports/adjacency_validation.md (~2 min first time)
+uv run tda-panel smooth                               # Data/derived/smoothed/*, reports/noise_report.md (~1.5 min)
 uv run pytest -q
 ```
-Smoothing, persistence, the spike report and the app arrive in Phases 2–6.
+Persistence, the spike report and the app arrive in Phases 3–6.
 
 ## Where things are
 - `docs/BUILD_PROMPT.md` — full specification. `CLAUDE.md` — condensed standing instructions.

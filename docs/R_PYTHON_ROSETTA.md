@@ -47,3 +47,18 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Config file | `yaml::read_yaml()` | `yaml.safe_load()` |
 | CLI with subcommands | `Rscript` + `optparse` | `typer` (`tda-panel build-panel`) |
 | Assert in a pipeline | `stopifnot()` | `assert` / `raise ValueError` |
+
+## Added in Phase 2
+
+| Task | R | Python |
+|---|---|---|
+| log Gamma function | `lgamma(x)` | `scipy.special.gammaln(x)` |
+| log-sum-exp | `matrixStats::logSumExp(x)` | `scipy.special.logsumexp(x, axis=1)` |
+| Box-constrained optimisation | `optim(par, fn, method = "L-BFGS-B", lower, upper)` | `scipy.optimize.minimize(fn, x0, method="L-BFGS-B", bounds=...)` |
+| Negative binomial pmf | `dnbinom(k, size = a, prob = b/(b+n))` | `scipy.stats.nbinom.pmf(k, a, b/(b+n))` |
+| Numerical integration | `integrate(f, 0, Inf)` | `scipy.integrate.quad(f, 0, np.inf)` |
+| Global EB (uncensored, moments) | `spdep::EBest(n = y, x = pop)` | `smoothing.smooth_global(units, prior="marshall")` |
+| Local EB | `spdep::EBlocal(y, pop, nb)` | `smoothing.smooth_local(units, neighbours)` |
+| Vectorised if/else | `dplyr::if_else()` / `case_when()` | `np.where()` / `np.select()` |
+| A record type | `list(...)` / S3 class | `@dataclass` |
+| Seeded RNG | `set.seed(1); rgamma(); rpois()` | `rng = np.random.default_rng(1); rng.gamma(); rng.poisson()` |

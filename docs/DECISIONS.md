@@ -108,3 +108,26 @@ Validation: with implied denominators the recomputed diagnosis rate matches the 
 whose published rate is ≥ 10; all 298 larger deviations are one-decimal rounding of rates below 10.
 Rejected: Census totals alone (2010–2020 only, wrong age base: rates 16% low, cross-section distorted by age structure).
 Open: a Vintage 2025 county file would replace the flat extrapolation; Alaska has no denominator (no published prevalence).
+
+## 2026-11-12 — G0-4b Census base vintage (Seth)
+
+The Census base stays **Vintage 2020** (`co-est2020.csv`, 2010–2020). `NA-EST2025-POP.xlsx` is national-only and unused.
+Where to update later: the note at the top of `src/tda_panel/denominators.py` and `paths.denominators_extra` in
+`config/project.yaml` (add a later-vintage county totals file; 2021+ `census_x_state_share_flat` rows then become real).
+
+## 2026-11-12 — Phase 2 (Claude wrote the derivation at Seth's request; flag any you disagree with)
+
+- **P2-a Estimator.** Posterior under the gamma–Poisson model with interval-censored cells, exact for pooled windows via the
+  convolution weights of METHODS (EB-5). With no censoring it equals Marshall's `m + C(r − m)` (tested on the real artifacts).
+- **P2-b Prior.** Censored marginal ML (METHODS EB-6) is the default. Marshall's moments (§3.6) remain as `prior="marshall"` and
+  for the local neighbourhood step. Consequence: the global prior mean is ≈ 8 per 100k for diagnoses, not the pooled ≈ 14.5,
+  because the likelihood weights counties rather than people (METHODS R2). This changes where small counties are shrunk to.
+- **P2-c `expected_count`.** Uses the pooled rate (`m_pooled`), as §3.6 intends, not the prior mean.
+- **P2-d Local EB.** Neighbourhood Marshall moments with censored neighbours at their conditional expectation under the global
+  fit; units whose neighbourhood has no cases fall back to the global prior (`local_fallback`).
+- **P2-e Pooling windows are trailing**, labelled by their last year (`window_start` stored). 3-year windows exist for 2010–2024.
+- **P2-f Connecticut supervertex cells** are the nine planning regions per year; region 13+ population is implied from prevalence
+  for 2020–2024 and Census CT total × CT 13+ share (0.864) × region share before that.
+- **P2-g File naming.** `Data/derived/smoothed/smoothed_<method>_w<window>_<geo>.parquet` (geography appended to the §5 name),
+  plus `priors_w<window>_<geo>.parquet`.
+- **P2-h `f` is the log of the posterior mean**, not the posterior mean of the log (METHODS R1); `theta_sd` is stored.

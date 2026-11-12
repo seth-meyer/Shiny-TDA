@@ -48,6 +48,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   state 13+ share; tagged in `denom_source`; `pop_total_census` kept alongside.
 - G0-8: `obs_status` (positive/zero/suppressed/not_available) is a unit-level datapoint carried through every table,
   the spike report (lower/upper-bound impact analysis) and the app (map layer, transitions, tooltips).
+- Phase 2 (P2-*): EB posterior with interval-censored cells, exact for pooled windows; prior by censored ML; trailing windows
+  labelled by last year; files `Data/derived/smoothed/smoothed_<method>_w<w>_<geo>.parquet`; Census base = Vintage 2020 (G0-4b).
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 
@@ -76,7 +78,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise · 3 persistence core ·
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core ·
 4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol

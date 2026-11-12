@@ -2,6 +2,8 @@
 paths:
   atlasplus_dir: Data/raw          # read-only raw input (ATLASPLUS_DIR)
   data_root: Data                # same directory as data/ on macOS (case-insensitive); outputs go in Data/{reference,interim,derived}
+  census_vintage: 2020           # G0-4b: base vintage. To update, see the note at the top of src/tda_panel/denominators.py
+  denominators_extra: null       # later-vintage county totals file (e.g. Vintage 2025) when available
   denominators: Data/reference/co-est2020.csv   # G0-4a option 3: implied 13+ primary, Census total x state share as fill
 
 indicators:

@@ -12,6 +12,13 @@ Two sources, both kept, every row tagged in `denom_source`:
 
 `pop_total_census` (all ages) is carried alongside wherever the Census file has the county-year, so either base can be used.
 
+UPDATING THE CENSUS BASE (DECISIONS G0-4b): the Census base is Vintage 2020 (`co-est2020.csv`, 2010-2020). To move to a later
+vintage, (1) put the county totals file in Data/reference/ (e.g. Vintage 2025 `co-est2025-alldata.csv`, 2020-2025),
+(2) point `paths.denominators_extra` in config/project.yaml at it and extend `load_census_totals` to append its
+POPESTIMATE<year> columns for years after 2020, keeping 2020 from ONE vintage only (the two differ at the seam),
+(3) rerun `tda-panel build-panel`; `census_x_state_share_flat` rows for 2021+ then become `census_x_state_share`.
+Nothing else in the pipeline needs to change.
+
 # R: tidyr::pivot_longer() the Census file; dplyr::group_by(fips) |> mutate(zoo::na.approx(log(pop), rule = 2)).
 """
 from __future__ import annotations
@@ -77,3 +84,33 @@ def build(panel: pd.DataFrame, census: pd.DataFrame) -> tuple[pd.DataFrame, pd.D
     assert not out.duplicated(KEY).any()
     assert (out["pop"].dropna() > 0).all()
     return out, state_share
+
+
+# ------------------------------------------------------------------ Connecticut planning regions (supervertex cells)
+def ct_region_pop(ct_regions: pd.DataFrame, census: pd.DataFrame, years) -> pd.DataFrame:
+    """13+ population of the nine CT planning regions for every panel year.
+
+    Region prevalence rates exist only from 2020, so: implied 13+ pop (cases / rate) where the rate is published;
+    otherwise CT's Census total (sum of the eight legacy counties) x CT's 13+ share x the region's share of the state,
+    with the nearest Census year held flat outside the Census file's range. Shares come from the implied years.
+    """
+    pv = ct_regions[(ct_regions.indicator == "hiv_prevalence") & ct_regions.cases.gt(0) & ct_regions.rate_published_per100k.gt(0)]
+    imp = pv.assign(pop_implied=pv.cases.astype(float) / pv.rate_published_per100k * 1e5)[["fips", "year", "pop_implied"]]
+    regions = sorted(ct_regions.fips.unique())
+    full_years = imp.groupby("year").fips.nunique().loc[lambda s: s == len(regions)].index
+    if len(full_years) == 0:
+        raise ValueError("no year with implied population for every CT region")
+    state_imp = imp[imp.year.isin(full_years)].groupby("year").pop_implied.sum()
+    region_share = (imp[imp.year.isin(full_years)].set_index(["year", "fips"]).pop_implied / state_imp).groupby("fips").median()
+    ct_total = census[census.fips.str.startswith("09")].groupby("year").pop_total_census.sum()
+    overlap = state_imp.index.intersection(ct_total.index)
+    if len(overlap) == 0:
+        raise ValueError("no overlap between CT implied years and the Census file")
+    share13 = float((state_imp[overlap] / ct_total[overlap]).median())
+    state13 = (ct_total * share13).reindex(sorted(years)).ffill().bfill()
+    grid = pd.MultiIndex.from_product([regions, sorted(years)], names=["fips", "year"]).to_frame(index=False)
+    out = grid.merge(imp, on=["fips", "year"], how="left")
+    est = out.fips.map(region_share) * out.year.map(state13)
+    out["denom_source"] = np.where(out.pop_implied.notna(), "atlasplus_implied", "census_x_state_share")
+    out["pop"] = out.pop_implied.fillna(est).round().astype("int64")
+    return out[["fips", "year", "pop", "denom_source"]]

@@ -47,5 +47,39 @@ def build_geo(force: bool = typer.Option(False, help="Recompute the cached US ne
     cfg.path("reports", "adjacency_validation.md").write_text(reports.adjacency_validation(cfg, us, summaries), encoding="utf-8")
 
 
+@app.command("smooth")
+def smooth(geo: str = typer.Option("all", help="geo_id or 'all'"), window: int = typer.Option(0, help="1 or 3; 0 = all configured")) -> None:
+    """Global and local EB (interval-censored) for every indicator, pooling window and year; noise report."""
+    import pandas as pd
+    from . import noise, pipeline_smooth
+    cfg = config_mod.load()
+    d = cfg.data / "derived" / "smoothed"
+    d.mkdir(parents=True, exist_ok=True)
+    geos = [g for g, s in cfg["geographies"].items() if isinstance(s, dict) and geo in ("all", g)]
+    windows = cfg["years"]["pooling_windows"] if window == 0 else [window]
+    for w in windows:
+        for g in geos:
+            parts, priors = {"eb_global": [], "eb_local": []}, []
+            for ind in cfg["panel"]["indicators"]:
+                res, pr = pipeline_smooth.smooth_geo(cfg, g, ind, w)
+                for k in parts:
+                    parts[k].append(res[k])
+                priors.append(pr)
+                typer.echo(f"{g} {ind} w{w}: {len(pr)} windows, ML converged={bool(pr.converged.all())}, at_bound={bool(pr.at_bound.any())}")
+            tag = g.replace(":", "_")
+            for k, v in parts.items():
+                pd.concat(v, ignore_index=True).to_parquet(d / f"smoothed_{k}_w{w}_{tag}.parquet", index=False)
+            pd.concat(priors, ignore_index=True).to_parquet(d / f"priors_w{w}_{tag}.parquet", index=False)
+    # report from everything on disk
+    glob = pd.concat([pd.read_parquet(f) for f in sorted(d.glob("smoothed_eb_global_*.parquet"))], ignore_index=True)
+    priors = pd.concat([pd.read_parquet(f) for f in sorted(d.glob("priors_*.parquet"))], ignore_index=True)
+    core = glob[~glob.is_buffer].assign(theta_cv=lambda x: x.theta_sd / x.theta_hat, f_minus_log_m=lambda x: x.f - (x.m * 1e5).map(__import__("math").log))
+    by_status = core.groupby(["geo_id", "indicator", "window", "obs_status"]).agg(
+        unit_windows=("fips", "size"), mean_shrink_C=("shrink_C", "mean"), median_theta_cv=("theta_cv", "median"),
+        median_f_minus_log_m=("f_minus_log_m", "median"), median_expected=("expected_count", "median"))
+    cfg.path("reports", "noise_report.md").write_text(noise.report(noise.summarize(glob), priors, by_status), encoding="utf-8")
+    typer.echo("wrote reports/noise_report.md")
+
+
 if __name__ == "__main__":
     app()
