@@ -20,8 +20,8 @@
 ## Where we left off (2026-11-11, session paused at Seth's request)
 - Phases 0–1 complete and committed; 25 tests pass. Panel has 13+ denominators for every non-Alaska county-year
   (option 3, `denom_source` tags); complexes built for `national_conus` and `state:06`.
-- Seth added `Data/reference/NA-EST2025-POP.xlsx` for post-2020 population. It has NOT been opened. Its source page is
-  national totals, so it probably cannot replace the flat 2021–2024 county values (379 Census-filled counties).
+- `Data/reference/NA-EST2025-POP.xlsx` was read on 2026-11-12: national monthly totals only, so it is not used; the 379
+  Census-filled counties keep flat 2021–2024 values (memo step 2 is done).
 - Nothing from Phase 2 exists yet: no `smoothing.py`, no `noise.py`, no `docs/METHODS.md`.
 
 ## Memo to self — resume here
@@ -43,7 +43,7 @@
 5. Sign-convention reminder for Phase 3: the only flip is `to_superlevel` in `filtrations.py`.
 
 ## Next action
-**Claude:** open `Data/reference/NA-EST2025-POP.xlsx`, report whether it has county rows, and act per memo step 2.
+**Seth:** say whether you want to attempt the interval-censored EB derivation first (memo step 3); Claude then starts Phase 2 (memo step 4).
 
 ## Open questions for Seth
 - If the 2025 file is national only: can you download the Vintage 2025 **county** totals file?
