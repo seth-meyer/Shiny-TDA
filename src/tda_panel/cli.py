@@ -81,5 +81,23 @@ def smooth(geo: str = typer.Option("all", help="geo_id or 'all'"), window: int =
     typer.echo("wrote reports/noise_report.md")
 
 
+@app.command("persist")
+def persist(geo: str = typer.Option("all"), complex_kind: str = typer.Option("nerve", help="nerve | flag")) -> None:
+    """Persistence diagrams (H0 + H1, superlevel) with generating simplices mapped to FIPS. Needs GUDHI."""
+    from . import pipeline_persist
+    cfg = config_mod.load()
+    d = cfg.data / "derived" / "diagrams"
+    d.mkdir(parents=True, exist_ok=True)
+    geos = [g for g, s in cfg["geographies"].items() if isinstance(s, dict) and geo in ("all", g)]
+    for g in geos:
+        for sid in ("eb_global", "eb_local"):
+            for w in cfg["years"]["pooling_windows"]:
+                res = pipeline_persist.persist_geo(cfg, g, sid, w, complex_kind)
+                suffix = "" if complex_kind == "nerve" else f"_{complex_kind}"
+                res.to_parquet(d / f"diagrams_{g.replace(':', '_')}_{sid}_w{w}{suffix}.parquet", index=False)
+                h0 = res[(res.dim == 0) & ~res.essential & ~res.zero_persistence]
+                typer.echo(f"{g} {sid} w{w}: {len(res):,} classes; H0 finite per diagram: median {h0.groupby(['indicator', 'year']).size().median():.0f}")
+
+
 if __name__ == "__main__":
     app()

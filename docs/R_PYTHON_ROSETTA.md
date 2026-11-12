@@ -62,3 +62,16 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Vectorised if/else | `dplyr::if_else()` / `case_when()` | `np.where()` / `np.select()` |
 | A record type | `list(...)` / S3 class | `@dataclass` |
 | Seeded RNG | `set.seed(1); rgamma(); rpois()` | `rng = np.random.default_rng(1); rng.gamma(); rng.poisson()` |
+
+## Added in Phase 3
+
+| Task | R | Python |
+|---|---|---|
+| Persistence with generator locations | `TDA::filtrationDiag(filt, maxdimension = 1, library = "Dionysus", location = TRUE)` | `st = gudhi.SimplexTree(); ...; st.compute_persistence(); st.persistence_pairs()` |
+| Insert a simplex with a value | (build the filtration list by hand) | `st.insert([i, j], filtration=value)` |
+| Bottleneck distance | `TDA::bottleneck(D1, D2)` | `gudhi.bottleneck_distance(D1, D2)` |
+| Rank with a tie-break key | `order(-f, seq_along(f))` | `np.lexsort((np.arange(n), -f))` (last key is primary) |
+| Delaunay triangulation | `geometry::delaunayn(pts)` | `scipy.spatial.Delaunay(pts).simplices` |
+| Property-based tests | `hedgehog` / `quickcheck` | `hypothesis` (`@given(...)`) |
+| Skip a test if a package is missing | `testthat::skip_if_not_installed("pkg")` | `pytest.importorskip("pkg")` |
+| Expect an error | `testthat::expect_error()` | `with pytest.raises(ValueError):` |

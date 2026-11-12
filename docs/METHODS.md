@@ -1,11 +1,85 @@
 # Methods
 
-Status: the smoothing section (EB) is complete. Sections marked *(pending)* are written in the phase that implements them;
+Status: sections 2–5 are complete. Section 1 (the nerve) and section 6 (fixed pairs) are written in the phases that finish them;
 their specification is in `docs/BUILD_PROMPT.md` §3.
 
-Contents: 1 Complex *(pending, Phase 7)* · 2 H0 and prominence *(pending, Phase 3)* · 3 Invariance *(pending)* ·
-4 Linear response *(pending)* · **5 Small-area noise and empirical Bayes** · 6 Fixed pairs *(pending, Phase 5)* · 7 Prior art ·
-8 Open questions · 9 Future work.
+Contents: 1 Complex *(pending, Phase 7)* · **2 H0, prominence and the merge tree** · **3 Invariance** · **4 Linear response** ·
+**5 Small-area noise and empirical Bayes** · 6 Fixed pairs *(pending, Phase 5)* · 7 Prior art · 8 Open questions · 9 Future work.
+
+---
+
+## 2. H0 of the superlevel filtration is topographic prominence (§H0)
+
+**Setting.** A graph $G=(V,E)$ (the 1-skeleton of the nerve; triangles do not affect H0) and $f:V\to\mathbb R$. For a threshold $r$,
+the superlevel graph $G_r$ has vertices $\{v:f(v)\ge r\}$ and those edges $\{x,y\}$ with $\min(f(x),f(y))\ge r$. Lowering $r$ from
+$+\infty$ adds vertices in decreasing order of $f$; an edge appears at the moment its lower endpoint appears.
+
+**Convention (sign discipline).** GUDHI computes sublevel persistence, so the code filters $g=-f$ and converts back with
+`to_superlevel(b, d) = (−b, −d)`. Stored classes satisfy birth $=f(\text{birth vertex})\ \ge$ death $=f(\text{death vertex})$.
+Cheap check: a peak is born high and dies lower, so birth − death ≥ 0; if a stored persistence is ever negative a sign was flipped twice or not at all.
+
+**Births.** When $x$ is added, every neighbour already present has $f\ge f(x)$. If $x$ has no such neighbour it starts a new
+component: $x$ is a local maximum and a class is born at $f(x)$. Otherwise $x$ joins an existing component and creates nothing.
+
+**Deaths (elder rule).** If the already-present neighbours of $x$ lie in $k\ge2$ different components, adding $x$ merges them.
+One class must survive; by convention the **elder** — the component whose peak is highest — survives and the other $k-1$ die at
+$r=f(x)$. Vertex $x$ is their **col**. The global maximum of each connected component of $G$ never dies (an essential class).
+
+**Claim.** For a peak $v$ that is not a component maximum,
+$$d(v)=\max_{P:\,v\leadsto\{w:\,f(w)>f(v)\}}\ \min_{x\in P}f(x),\qquad \operatorname{pers}(v)=f(v)-d(v),$$
+the max being over paths from $v$ to any strictly higher vertex. This is the mountaineer's prominence: the least descent needed to
+reach higher ground.
+
+*Proof.* Let $r^*$ be the right-hand side. (i) For $r>r^*$ no path in $G_r$ joins $v$ to a higher vertex, so $v$ is the highest
+vertex of its component of $G_r$: its class is alive. (ii) At $r=r^*$ some path $P$ with $\min_Pf=r^*$ lies in $G_{r^*}$, so $v$'s
+component now contains a higher vertex $w$. Before this level $v$'s component had peak $v$ and $w$'s had a peak at least $f(w)>f(v)$;
+they merge at $r^*$ and the elder rule kills the one with the lower peak, $v$'s. So $v$'s class dies exactly at $r^*$, and the col is
+the vertex of $P$ attaining the minimum. $\square$
+(With ties in $f$, "higher" means earlier in the deterministic order of `filtrations.entry_rank`: by $f$, then by lower vertex index.)
+
+**The merge tree.** Record each death as (child peak, parent peak, merge level $=f(\text{col})$, col), the parent being the peak
+of the surviving component. The H0 diagram keeps only (birth, death) of each child and forgets the parent, so it is a lossy summary.
+Example: peaks $A=10$, $B=8$, $C=6$.
+Map 1 ($A - 4 - B - 5 - C$ along a path): $C$ merges into $B$ at 5, then $B$ into $A$ at 4.
+Map 2 ($B - 4 - A - 5 - C$): $C$ merges into $A$ at 5, and $B$ into $A$ at 4.
+Both have diagram $\{B:(8,4),\ C:(6,5)\}$; the trees differ ($C\to B\to A$ versus $C\to A\leftarrow B$). Epidemiologically:
+a secondary hotspot hanging off a regional hub versus two hotspots each attached directly to the main one.
+(`tests/test_persistence.py::test_two_maps_share_one_h0_diagram`, `tests/test_prominence.py::test_same_diagram_different_merge_trees`.)
+
+**Union-find.** The sweep above is implemented with a disjoint-set forest: one `find` per already-present neighbour, a `union`
+per merge, and the peak stored at each root. Sorting costs $O(n\log n)$, the sweep $O(m\,\alpha(n))$.
+`prominence.superlevel_h0` is Seth's to write (`UNION_FIND_MODE: seth_first`); its docstring is the specification and
+`tests/test_prominence.py` checks it against GUDHI, including ties, isolated vertices and three components meeting at one vertex.
+
+**H1 ("pits").** A 1-cycle is born when an edge closes a loop not yet filled by triangles — at the $f$ of that edge's lower
+endpoint — and dies when the last triangle filling it enters — at the lowest vertex of that triangle. Caution, learned from a test:
+the ring closes at the lowest $f$ on the *particular* cycle that first exists, which with corner (queen) contacts can be a shorter
+cycle than the full ring of neighbours.
+
+## 3. Invariance: year fixed effects drop out of persistence
+
+Let $f_t=g+\delta_t$ with $\delta_t$ constant across vertices. For a simplex $\sigma$, $\min_{v\in\sigma}f_t(v)\ge r\iff\min_{v\in\sigma}g(v)\ge r-\delta_t$,
+so $K_t(r)=K_g(r-\delta_t)$ for every $r$: the filtration is the same family of complexes, reindexed. Inclusions are preserved,
+so the persistence module of $f_t$ is that of $g$ shifted by $\delta_t$, every pair maps $(b,d)\mapsto(b+\delta_t,d+\delta_t)$, and
+$b-d$ is unchanged. In logs a common multiplicative shock (national testing volume, a reporting change) is exactly such a shift —
+the same reason a log link absorbs a year effect in PPML. Births, deaths, landscapes and Betti curves are indexed by $r$ and do
+move; they must be computed after subtracting the year's median $f$ (`filtrations.center`, column `f_median` in the diagram tables).
+Not invariant even after centering: anything that changes the *shape* of the map, such as a shock that differs across space (2020).
+(`test_shift_invariance`, `test_centering_removes_a_year_effect`.)
+
+## 4. Linear response: what a persistence regression identifies
+
+Let $f_t(v)=\alpha_v+\delta_t+\tau D_{vt}+\varepsilon_{vt}$ and suppose that, over the years considered, the perturbation does not
+reorder the simplices that decide a given pair, so peak $v$ stays paired with col $c$. Then
+$$p_{vt}=f_t(v)-f_t(c)=(\alpha_v-\alpha_c)+\tau\,(D_{vt}-D_{ct})+(\varepsilon_{vt}-\varepsilon_{ct}).$$
+$\delta_t$ cancels within the year (section 3); $\alpha_v-\alpha_c$ is a pair fixed effect. Regressing prominence on pair and year
+effects and $D_v-D_c$ is therefore a contiguous-county-pair difference-in-differences in which the topology chose the pairs —
+with the caveat that peak and col need not be adjacent: the col is the lowest point on the best path, possibly several counties away.
+Sign check: treatment that lowers diagnoses at the peak only ($\tau<0$, $D_v=1$, $D_c=0$) lowers prominence. ✓ Treatment at the col
+only raises it — a "treated control" reads as a growing hotspot.
+Stability bounds the whole exercise: $d_B\big(\mathrm{Dgm}(f_t-\delta_t),\mathrm{Dgm}(\alpha+\varepsilon_t)\big)\le\lVert\tau D_t\rVert_\infty$.
+Where the pairing is stable the topology adds nothing beyond a pair design; the new information is at the transpositions, when a
+pairing changes (hotspots merging, splitting, appearing). (`test_linear_response`, `test_stability`.)
 
 ---
 

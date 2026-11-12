@@ -16,35 +16,43 @@
   - [x] global + local EB, 1- and 3-year windows, both indicators, `national_conus` and `state:06`; no non-finite log
   - [x] `reports/noise_report.md`
   - [ ] `r/smooth_bym2.R` — written, NOT run (INLA unavailable)
-- [ ] Phase 3 — Persistence core
+- [x] **Phase 3 — Persistence core** (2026-11-12)
+  - [x] `filtrations.py`, `persistence.py` (H0 + H1, FIPS mapping, statuses), `pipeline_persist.py`, CLI `persist`
+  - [x] `prominence.py` stub + `H0Result`, `merge_tree.py` (feature-flagged); 5 union-find tests skip until Seth implements
+  - [x] §7 tests 1–5, 7, 8 pass with GUDHI (13 tests; they skip where GUDHI is not installed)
+  - [x] diagrams for both geographies, every year, both EB methods, both windows, both indicators
+  - [x] METHODS §2–4 (prominence, invariance, linear response)
 - [ ] Phase 4 — Spike report (→ Gate 4)
 - [ ] Phase 5 — Panel dynamics
 - [ ] Phase 6 — Shiny for Python app
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-12)
-- Phases 0–2 complete; 41 tests pass. Smoothed surfaces `f = log(theta_hat x 1e5)` exist for every vertex, year, window,
-  indicator and both EB methods under `Data/derived/smoothed/`.
-- Noise: diagnoses, national — 63% of counties expect < 5 cases in a single year, 30% with 3-year pooling (780–1,081 by year).
-- Design point surfaced: ML prior mean (≈ 8/100k) is about half the pooled rate (≈ 14.5/100k) — METHODS R2, DECISIONS P2-b.
+- Phases 0–3 complete. Diagrams in `Data/derived/diagrams/` (8 files). National, diagnoses: about 450 finite H0 classes per
+  diagram under global EB, about 320 under local EB.
+- First look (2012–2014 pooled, global EB): the national maximum is Reeves County TX, and Borden and Concho Counties TX are in the
+  top ten — tiny counties. 48 peaks are zero-count counties. Small-county noise is shaping the diagram; Phase 4 must quantify it.
+- INLA is unavailable on the Mac and in Claude's cloud workspace; BYM2 unrun.
 
-## Memo to self — resume here (Phase 3: persistence core)
-1. GUDHI does not install in the device shell (Linux aarch64). Stage `Data/derived/geo/*` and the smoothed parquet files to the
-   cloud workspace (x86-64, `pip install gudhi`) for GUDHI runs, then commit results back; or have Seth run `uv run tda-panel persist`.
-2. `filtrations.py`: `f` loader, `to_superlevel` (the ONLY sign flip), `center="median"`, deterministic tie-break by FIPS order.
-3. `persistence.py`: GUDHI lower-star of g = −f on the nerve (edges + `in_nerve` triangles), H0 + H1, generating simplices → FIPS,
-   `class_id = "H0:" + peak_fips`; add `peak_status` / `col_status` (G0-8). Flag-complex variant for robustness.
-4. `prominence.py`: `UNION_FIND_MODE: seth_first` — signature, docstring, `H0Result` dataclass, body raises NotImplementedError.
-   `merge_tree.py` behind the feature flag. Use `complexes.betti_numbers` as a second oracle.
-5. Tests 1–8 of build prompt §7 (hypothesis property tests on Delaunay graphs; union-find tests skip until Seth implements).
-6. Then Phase 4 spike report, including the "impact of suppression" section (suppressed at 1 vs at 4), then STOP at Gate 4.
+## Memo to self — resume here (Phase 4: spike report, then STOP at Gate 4)
+1. Test commands. Device shell (no GUDHI; GUDHI tests skip): `~/.venv-tda/bin/python -m pytest -q -p no:cacheprovider`.
+   Cloud workspace (GUDHI): stage a tarball of `src tests config pyproject.toml Data/derived/{geo,smoothed,diagrams}` +
+   `Data/interim/panel_county_year.parquet`, `pip install gudhi ...`, work under /mnt/user-data/outputs/TDA-EHE, copy results back.
+2. `tda-panel spike` -> `reports/spike_prominence_ehe.md` + CSVs + PNG maps. Needs named pooled windows that do not exist yet:
+   pre-period 2012–2014 (= w3 ending 2014, exists), selection 2016–2017 (2-year window: add `window=2` or a named-window path in
+   `pipeline_smooth`), latest three years 2022–2024 (= w3 ending 2024, exists).
+3. Contents per build prompt Phase 4 items 1–6, plus the G0-8 section "Impact of suppression": diagrams with every suppressed count
+   at 1 vs at 4, bottleneck distances, share of top-50 peaks/cols by status, pairings that change.
+4. Count rank for 2016–17: sum of `cases` with suppressed counts bounded (rank on midpoint; report the bound).
+5. Raw-rate comparison (item 4): raw rates have zeros, so log is undefined — use log((y + 0.5)/n) and say so.
+6. Present the headline in <= 10 lines and STOP. No app work until Seth says go.
 
 ## Next action
-**Claude:** Phase 3 step 2–3 — write `filtrations.py` and `persistence.py` with tests 1–4, running GUDHI in the cloud workspace.
+**Claude:** Phase 4 step 2 — add the 2016–2017 pooled window and write `tda-panel spike`.
 
 ## Open questions for Seth
-- METHODS R2 / P2-b: shrink small counties toward the county-mean rate (current, ML) or toward the pooled national rate (Marshall)?
-- Vintage 2025 **county** totals would replace flat 2021–2024 values for 379 small counties (not blocking).
-- EHE list: one visual check of `Data/reference/ehe_phase1.csv` against the HHS PDF.
-- Water adjacency: keep the 124 cross-water edges in the main specification (current), or make land-only the default?
-- Confirm the 1–4 suppression rule against the AtlasPlus technical notes.
+- `prominence.superlevel_h0` is yours to implement whenever you want; the docstring is the spec, METHODS §2 the derivation.
+- BYM2: skip for v1 (recommended), or fit BYM2 in Stan for a few key windows (Stan is reachable; it can also model the 1–4 censoring)?
+- METHODS R2 / P2-b: shrink small counties toward the county-mean rate (current) or the pooled national rate?
+- Minimum-population rule for peaks? Tiny counties (Reeves, Borden, Concho TX) rank among the most prominent hotspots.
+- Vintage 2025 county totals; EHE list visual check; water adjacency default; 1–4 rule vs AtlasPlus technical notes.

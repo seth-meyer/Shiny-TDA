@@ -59,9 +59,10 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - Filtration: **superlevel sets of f**, computed as GUDHI lower-star (sublevel) of `g = −f`.
 - Storage is **superlevel**: finite class has `birth = f(birth vertex) ≥ death = f(death vertex)`, `persistence = birth − death ≥ 0`.
   Essential: `death = −inf`, `essential = True`.
-- **Exactly one sign flip in the codebase:** `to_superlevel(b_sub, d_sub) = (−b_sub, −d_sub)` in `filtrations.py`. Unit-tested;
+- **Signs are touched only in `filtrations.py`:** `sublevel_function` (g = −f, going in) and `to_superlevel` (coming out). Unit-tested;
   plus a test that every stored class has `persistence ≥ 0`.
-- Ties: deterministic by FIPS order. Zero-persistence pairs dropped from summaries, kept in raw diagram table.
+- Ties: exact ranks via `filtrations.entry_rank` (f descending, then lower FIPS); never an additive epsilon (P3-a).
+  Zero-persistence pairs dropped from summaries, kept in raw diagram table (`zero_persistence`).
 - H0: `class_id = "H0:" + peak_fips`, `birth_fips = peak`, `death_fips = col` (lower-f endpoint of the death edge).
 
 ## 6. Layout
@@ -78,8 +79,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core ·
-4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (→ **Gate 4**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines

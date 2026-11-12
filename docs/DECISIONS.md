@@ -131,3 +131,24 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
 - **P2-g File naming.** `Data/derived/smoothed/smoothed_<method>_w<window>_<geo>.parquet` (geography appended to the §5 name),
   plus `priors_w<window>_<geo>.parquet`.
 - **P2-h `f` is the log of the posterior mean**, not the posterior mean of the log (METHODS R1); `theta_sd` is stored.
+
+## 2026-11-12 — Phase 3 (Claude; flag any you disagree with)
+
+- **P3-a Tie-breaking by exact ranks (changes §3.1's suggestion).** Vertices enter in the order of `filtrations.entry_rank`
+  (by f descending, then lower vertex index = lower FIPS). GUDHI is fed these integer ranks; birth/death values are read from f
+  itself. The "f + ε·rank" alternative was implemented first and failed a property test: values closer than ε were reordered and
+  produced negative persistence.
+- **P3-b Sign flips.** Exactly two functions touch a sign, both in `filtrations.py`: `sublevel_function` (g = −f) and
+  `to_superlevel`. `persistence.py` asserts persistence ≥ 0 before returning.
+- **P3-c Trivial pairs are dropped.** GUDHI's lower-star pairs in which a simplex is paired with a coface determined by the same
+  vertex (every non-maximum vertex has one) are not classes of f and are not stored. Tie-induced zero-persistence pairs between
+  two different vertices are stored and flagged `zero_persistence`.
+- **P3-d H1 class ids** use the generating simplices (`H1:<birth edge>><death triangle>`); the vertex-based id of §5 is not unique.
+- **P3-e Extra diagram columns:** `f_median` (for centering), `zero_persistence`, `birth_is_buffer`, `birth_status`,
+  `death_status` (G0-8: status of peak/col), `complex`. Files: `Data/derived/diagrams/diagrams_<geo>_<smooth>_w<window>.parquet`.
+- **P3-f Union-find.** `prominence.superlevel_h0` raises NotImplementedError (seth_first). Its five tests skip. The suite was
+  checked to be satisfiable against a private reference implementation that is not in the repository.
+- **P3-g GUDHI runs.** Diagrams were computed in Claude's cloud workspace (GUDHI 3.13, x86-64) from staged copies of
+  `Data/derived/{geo,smoothed}` and copied back. On the Mac: `uv run tda-panel persist` (≈ 15 s).
+- **G0-7 update.** INLA cannot be installed in Claude's cloud workspace either: its download host is refused by the workspace's
+  network policy, and INLA is not on conda-forge. BYM2 remains unrun.
