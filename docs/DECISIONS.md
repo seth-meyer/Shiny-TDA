@@ -171,3 +171,40 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
   global maximum in 2016–2017, so it is unusable as a basin definition — a correction to the extension Claude proposed).
 - **Pending Seth (Gate 4):** small-county rule (toggle among peak pop ≥ 20k, ≥ 50k, expected ≥ 5 requested; 2-sd rule undecided);
   fixed-pair design vs published-col restriction; app go/no-go on hold.
+
+## 2026-11-12 — Gate 4 decisions (Seth)
+
+- **G4-a Small-county rule = display toggles, not deletion.** Classes and basins can be toggled by peak 13+ population ≥ 20,000,
+  ≥ 50,000, or peak expected count ≥ 5 (`peak_rules` in config). Nothing is removed from the stored diagrams or the complex.
+  The 2-sd score (`z` = prominence ÷ posterior sd of f(peak) − f(col)) is **not** a filter; it is shown as a tooltip/column.
+  *Accepted:* no screen against classes whose prominence is within noise because the col is noisy — 55–72% of the classes that
+  pass a size rule have z < 2. *Reason:* z changes every year and depends on the smoothing model, so it would make the class set
+  unstable; the expected-count toggle already removes nearly every class z would remove on the peak side.
+- **G4-b Basins = steepest-ascent watershed snapshots** for 2012–2014, 2016–2017, 2018–2019 and 2022–2024
+  (`src/tda_panel/basins.py`, `tda-panel basins`, `Data/derived/basins/`, `reports/basin_snapshots.md`). They are descriptive
+  units for exploring how hotspots are organised over time. The dominating-peak assignment is rejected as a basin definition.
+  *Accepted:* basins move (only ≈ 35% of counties, ≈ 65% of population, keep the same basin peak between consecutive snapshots;
+  ≈ 40–45% of peaks recur); every local maximum seeds a basin, including zero-count artifacts (21–48 per snapshot) and small
+  counties (≈ 205 basins have a peak under 20,000); no basin-level outcome or estimand is defined; treated share is descriptive.
+- **G4-c The fixed-pair design is kept as specified (D8); the published-col restriction is rejected.**
+  *Reason (Seth):* unwilling to give up 13 of the 32 EHE peaks (DC, Orleans, Fulton, Cook, Wayne, Marion among them); the basin
+  snapshots are where structure over time is explored and explained.
+  *Trade-offs accepted with this decision:*
+  1. **Unmeasured cols.** Only 88 of the 451 pre-period pairs have a col with published counts; the typical col is suppressed in
+     35% of years. Its value is an interval-censored posterior, not a measurement.
+  2. **The col drives the outcome.** For EHE peaks the col carries a median 72% of the over-time variance of prominence
+     (58% under the rejected restriction). A suppressed col moves ≈ 0.39 log points between windows versus ≈ 0.21 for a published one.
+     Status changes at the col (zero ↔ suppressed ↔ published) will show up as changes in prominence.
+  3. **Bound sensitivity.** Moving suppressed counts from 1 to 4 changes the col of 40–44 of the top-50 peaks and moves prominence
+     by a median ≈ 0.7 log points, more than the median prominence (≈ 0.4).
+  4. **Not a border-pair design.** For the highest peaks the col is a remote county (DC–Jeff Davis, San Francisco–Armstrong,
+     Fulton–Hale). The estimand is "peak relative to its saddle toward higher ground", not "treated county relative to a neighbour".
+     The Dube–Lester–Reich reading of §3.5 holds only for pairs whose col is nearby.
+  5. **Selection on the col** by the topology remains (the col is by construction a low point).
+  6. **Identification** comes from 29 pairs with a treated peak and an untreated col (3 with both treated) against 419 pairs with
+     neither; no pair has only the col treated.
+  7. **Small-county and institutional peaks stay in** (toggled, not removed); the prison-county reading is unverified.
+  *Mitigations to build in Phase 5 (required, since the restriction was declined):* carry `col_status` and `peak_status` per
+  pair-year in `pair_panel`; report every event-study estimate three ways — posterior-mean surface, all suppressed counts at 1,
+  all at 4; a `col_published` indicator so the rejected restriction can be run as a robustness check without redefining pairs;
+  peak–col graph distance per pair; parametric bootstrap of pair prominence (already in the Phase 5 plan).

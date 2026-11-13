@@ -41,6 +41,16 @@ geographies:
   islands: connect_nearest       # connect_nearest | isolate | drop
   missing_state_policy: supervertex   # supervertex | hole | impute_uniform
 
+basins:                          # G4-b: steepest-ascent watershed snapshots (window length, last year)
+  method: watershed
+  snapshots: [[3, 2014], [2, 2017], [2, 2019], [3, 2024]]   # 2012-2014, 2016-2017, 2018-2019, 2022-2024
+  smoothing: [eb_global, eb_local]
+
+peak_rules:                      # G4-a: toggles for which classes/basins are shown; none of them alters the complex
+  options: [none, pop13_ge_20000, pop13_ge_50000, expected_ge_5]
+  default: none
+  show_z_as_tooltip: true        # prominence in posterior-sd units is displayed, never used as a filter
+
 smoothing:
   default: eb_global
   methods: [eb_global, eb_local, bym2]   # bym2 needs INLA, not installed (G0-7)

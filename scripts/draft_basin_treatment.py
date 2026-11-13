@@ -1,4 +1,7 @@
-"""DRAFT (not part of the pipeline): treatment intensity of hotspot basins.
+"""SUPERSEDED by `tda-panel basins` (src/tda_panel/basins.py, DECISIONS G4-b). Kept because it also computes the rejected
+"dominating peak" assignment for comparison.
+
+DRAFT (not part of the pipeline): treatment intensity of hotspot basins.
 
 Question: instead of "is this EHE county a peak?", how much of each hotspot's basin is treated?
 Two ways to assign every county to a peak are computed side by side, because they answer different questions:

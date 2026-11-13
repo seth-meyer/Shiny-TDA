@@ -50,6 +50,9 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   the spike report (lower/upper-bound impact analysis) and the app (map layer, transitions, tooltips).
 - Phase 2 (P2-*): EB posterior with interval-censored cells, exact for pooled windows; prior by censored ML; trailing windows
   labelled by last year; files `Data/derived/smoothed/smoothed_<method>_w<w>_<geo>.parquet`; Census base = Vintage 2020 (G0-4b).
+- Gate 4 (G4-*): small-county rules are display toggles (pop ≥ 20k / ≥ 50k / expected ≥ 5), z is a tooltip only; basins are
+  watershed snapshots for 2012–14, 2016–17, 2018–19, 2022–24 (descriptive); fixed-pair design kept unrestricted, with the
+  accepted trade-offs and required mitigations listed in G4-c.
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 
@@ -79,7 +82,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (done; **Gate 4 open**) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines

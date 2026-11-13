@@ -22,39 +22,37 @@
   - [x] §7 tests 1–5, 7, 8 pass with GUDHI (13 tests; they skip where GUDHI is not installed)
   - [x] diagrams for both geographies, every year, both EB methods, both windows, both indicators
   - [x] METHODS §2–4 (prominence, invariance, linear response)
-- [x] **Phase 4 — Spike report** (2026-11-12) — **STOPPED AT GATE 4, waiting for Seth**
+- [x] **Phase 4 — Spike report** (2026-11-12) — Gate 4 passed except the app go/no-go
   - [x] `tda-panel spike` -> `reports/spike_prominence_ehe.md`, CSVs, maps; 2016–2017 window; suppression-impact and small-county sections
   - [x] BYM2 in Stan for three windows (short runs; robustness only)
   - [x] draft basin-treatment analysis (`reports/draft_basin_treatment.md`)
-  - [ ] Seth's Gate 4 decisions
+  - [x] Seth's Gate 4 decisions (DECISIONS G4-a..c): toggles for small counties, watershed basin snapshots, fixed pairs kept
+  - [x] basin snapshots for 2012–2014, 2016–2017, 2018–2019, 2022–2024 (`tda-panel basins`)
 - [ ] Phase 5 — Panel dynamics
 - [ ] Phase 6 — Shiny for Python app
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-12)
-- Gate 4 reached. Headline: 27–32 of 49 EHE jurisdictions are peaks; 12–16 are in the top 50; metros collapse into one class;
-  LA County is 65th/207th by prominence and not a peak in 2022–2024.
-- Threats found: (i) cols are suppressed counties in 58–74% of top-50 classes and carry ~70% of the over-time variance of
-  prominence for EHE peaks; (ii) for the highest peaks the col is a remote county (DC's col is Jeff Davis County), so the pair is
-  not a contiguous-county comparison; (iii) a quarter of top-50 peaks are small counties, the persistent ones probably
-  correctional facilities (unverified).
-- In the 2012–2014 pairs: 32 EHE peaks, 29 with an untreated col, 0 pairs with only the col treated, 419 untreated pairs.
-  Requiring a published col leaves 88 pairs (19 EHE peaks); with peak >= 50k as well, 51 pairs.
+- Gate 4 decisions recorded with their accepted trade-offs (DECISIONS G4-a..c). Basin snapshots built for four windows.
+- 61 tests pass on the device shell (2 GUDHI modules skip there; they pass in the cloud workspace).
+- App: not started. Readiness assessment given to Seth 2026-11-12; waiting for his go and his choice of build order.
+- Phase 5 (vineyards, distances, fixed pairs + pair panel, bootstrap, robustness) has not started; three app tabs depend on it.
 
 ## Memo to self — resume here
-1. Do NOT start Phase 5 or the app until Seth answers Gate 4.
-2. If he keeps fixed pairs: implement `fixed_pairs.py` with the peak rule as a parameter (20k / 50k / expected >= 5) and a
-   `col_published` switch; assert the definition window does not overlap 2016–2017; export `pair_panel.parquet`.
-3. If he prefers basins: promote `scripts/draft_basin_treatment.py` to a module (watershed assignment), define the outcome
-   (basin-pooled rate? peak-minus-basin-rim?), and write the derivation into METHODS before coding.
-4. Cloud workspace for GUDHI/Stan: build takes ~8 min (CmdStan 2.36 from GitHub; model must be compiled under /tmp, and long
-   runs must be launched with the Bash tool's background mode from a /tmp working directory).
-5. Still open: verify the prison-county identification against a facility list; 1–4 rule vs AtlasPlus notes; EHE list visual check.
+1. Wait for Seth's go on the app / Phase 5 order. Recommended order given to him: (a) Phase 5a fixed pairs + pair panel with the
+   G4-c mitigations, (b) app core slice (Map <-> Diagram + Basins + Data & Noise) from existing artifacts, (c) rest of Phase 5,
+   (d) remaining tabs.
+2. `fixed_pairs.py`: pairs from eb_global w3 ending 2014; assert no overlap with 2016–2017; `pair_panel` columns per §5 plus
+   `peak_status`, `col_status`, `col_published`, `graph_distance`, and prominence under sup=1 / sup=4.
+3. App facts: Shiny/plotly/shinywidgets install in the device shell, but Claude cannot view the running app — Seth runs
+   `uv run shiny run app/app.py`. Build `app/plots.py` as pure figure builders with unit tests; smoke-test server logic headlessly.
+   Display GeoJSON: national 2.0 MB (3,101 features) — simplify or use a pre-rendered choropleth trace; state_06 84 kB.
+   Toggles (G4-a): none / pop >= 20k / pop >= 50k / expected >= 5; z as tooltip only.
+4. Cloud workspace for GUDHI/Stan: see the Phase 4 memo in git history (CmdStan build ~8 min; compile under /tmp; background mode).
 
 ## Next action
-**Seth:** decide the fixed-pair question (keep as specified / require a published col / switch to basins) — see the chat summary of 2026-11-12.
+**Seth:** say "go" on the build order (or reorder it).
 
 ## Open questions for Seth
-- Fixed-pair design decision (above). Include the 2-sd rule as a toggle or only as a displayed column?
-- App: on hold until the above is decided.
-- `prominence.superlevel_h0` is yours to implement; METHODS R2 (prior mean); Vintage 2025 county totals; water adjacency default.
+- Build order (above). Verify the prison-county identification? 1–4 rule vs AtlasPlus notes; EHE list visual check.
+- `prominence.superlevel_h0` is yours; the Merge Tree tab and basin merging wait on it.
