@@ -78,7 +78,10 @@ stopifnot(!anyNA(coef_table$event_time))          # the name pattern above must 
 # treat a small p-value as a warning, and a large one as weak reassurance.
 joint <- function(m, pattern) {
   w <- tryCatch(wald(m, keep = pattern, print = FALSE), error = function(e) NULL)
-  if (is.null(w)) c(stat = NA_real_, p = NA_real_, df1 = NA_real_, df2 = NA_real_) else unlist(w)[c("stat", "p", "df1", "df2")]
+  keys <- c("stat", "p", "df1", "df2")
+  if (is.null(w)) return(setNames(rep(NA_real_, 4), keys))
+  # wald() also returns the vcov label (a string), so unlist() would turn everything into text: take the four numbers by name.
+  vapply(keys, function(k) as.numeric(w[[k]]), numeric(1))
 }
 tests <- bind_rows(lapply(names(models), function(nm) {
   pre  <- joint(models[[nm]], "^event_time::-")           # negative event times (the reference is not a coefficient)
