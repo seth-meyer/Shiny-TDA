@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))            # so `import state, plots, modules` works however the app is started
+_APP = Path(__file__).resolve().parent
+sys.path.insert(0, str(_APP))                                       # so `import state, plots, modules` works however the app is started
+sys.path.insert(0, str(_APP.parent / "src"))                        # and `import tda_panel` does not depend on the editable install's .pth file
 
 from shiny import App, reactive, render, ui  # noqa: E402
 
