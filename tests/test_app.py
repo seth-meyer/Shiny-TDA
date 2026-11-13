@@ -322,7 +322,8 @@ def test_event_study_figure_and_table():
     assert len(plots.event_study_figure(None, ["main"]).data) == 0
     t = state.es_tests_table(tests, ["main", "sup1"])
     assert t["Pre-trend p"].tolist() == ["0.0002", "0.0002"] and t["Post p"].tolist() == ["0.4700", "0.4700"] and t["Treated pairs"].tolist() == [3, 3]
-    assert set(sum((v[1] for v in state.ES_VIEWS.values()), [])) == {"main", "sup1", "sup4", "f_peak", "f_col", "colpub", "adjacent"}
+    assert set(sum((v[1] for v in state.ES_VIEWS.values()), [])) == {"main", "sup1", "sup4", "f_peak", "f_col", "colpub", "adjacent", "f_peak_2012", "prom_2012"}
+    assert len(state.es_tests_table(tests, ["main", "f_peak_2012"])) == 1                           # runs missing from the file are skipped
 
 
 def test_store_event_study(store):

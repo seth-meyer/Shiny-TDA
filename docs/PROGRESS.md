@@ -48,12 +48,11 @@
 - Seth has seen neither new tab on the Mac yet.
 
 ## Next action
-**Seth:** restart the app (`uv run shiny run app/app.py`) and look at the Vineyard and Event Study tabs; report anything broken
-or unclear. Then decide the question below, which sets what gets built next.
+**Seth:** rerun `Rscript r/event_study_fixed_pairs.R` and paste the "Joint tests" rows for `f_peak_2012` and `prom_2012`.
+Then open Event Study -> "f(peak) as the outcome".
 
 ## Open questions for Seth
-- **Direction after P5-k..m.** The fixed-pair prominence outcome is dominated by col noise. Options: (a) keep it as specified and
-  finish inference (wild bootstrap + the Phase 5 parametric bootstrap); (b) make f(peak) with a restricted pre-period (2012+)
-  the main outcome and prominence the descriptive one; (c) both. Claude's recommendation: (c), with (b) first.
+- Wild cluster bootstrap needs the R package `fwildclusterboot` (not on CRAN's default path for every R version; installs from
+  CRAN or r-universe). OK to add it as a dependency of the R script? If not, Claude writes the bootstrap by hand in the script.
 - Vineyard hop limit (P5-f): peaks more than 2 counties apart are never linked. Keep 2?
 - Prison-county reading of small peaks: unverified, parked for a later review.

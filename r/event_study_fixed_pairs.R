@@ -30,6 +30,7 @@ W          <- if (length(args) >= 1) as.integer(args[1]) else 1L   # 1 = annual 
 PEAK_RULE  <- "none"                # G4-a toggles: "none" | "rule_pop13_ge_20000" | "rule_pop13_ge_50000" | "rule_expected_ge_5"
 DROP_2020  <- TRUE                  # D9: 2020 is its own regime
 REF        <- -1L                   # reference event time (2019)
+PRE_START  <- 2012L                 # P5-n: first year of the restricted pre-period used by the *_2012 specifications
 
 d <- panel |> filter(window == W)
 if (PEAK_RULE != "none") d <- d |> filter(.data[[PEAK_RULE]])
@@ -47,7 +48,12 @@ specs <- list(
   colpub    = list("prominence",      filter(d, col_published_at_definition), "col published"),           # the rejected restriction, as a check
   adjacent  = list("prominence",      filter(d, graph_distance == 1),         "adjacent pairs"),          # border-pair reading
   f_peak    = list("f_peak",          d,                                      "f(peak) only"),            # which side moves?
-  f_col     = list("f_col",           d,                                      "f(col) only")
+  f_col     = list("f_col",           d,                                      "f(col) only"),
+  # P5-n (Seth, option c): f(peak) on PRE_START onward is the main outcome going forward. The start year was chosen AFTER
+  # seeing that the 2008-2011 coefficients fail pre-trends, so this is a specification search and must be reported as one.
+  # The full-period f_peak row above stays in every table for that reason. prom_2012 is prominence on the same sample.
+  f_peak_2012 = list("f_peak",        filter(d, year >= PRE_START),           sprintf("f(peak), %d onward", PRE_START)),
+  prom_2012   = list("prominence",    filter(d, year >= PRE_START),           sprintf("prominence, %d onward", PRE_START))
 )
 models <- lapply(specs, function(s) es(s[[1]], s[[2]]))
 

@@ -33,12 +33,16 @@ def panel_ui():
             "- 2019 is the reference year (β = 0). 2020 is dropped (its own regime), so the first post year is 2021.\n"
             "- β_k < 0 after 2020: treated hotspots fell relative to untreated ones. Diagnoses are not incidence: a programme that finds more "
             "cases raises diagnoses first.\n"
+            "- **2012 onward (P5-n):** the full-period f(peak) run fails pre-trends on 2008–2011, so f(peak) from 2012 is the working main "
+            "outcome. The start year was chosen after seeing those coefficients. That is a specification search: read its pre-trend test as "
+            "descriptive, and always alongside the full-period run.\n"
             "- Because prominence is exactly f(peak) − f(col), β(prominence) = β(f(peak)) − β(f(col)) in the same sample. "
             "The split view shows which side a coefficient comes from.\n"
             "- *Pre-trend F* tests that every pre-2019 β is 0; *Post F* that every post-2020 β is 0.\n"
             "- Surfaces: global EB, HIV diagnoses. The sidebar's smoothing, indicator, year and peak rule do not apply here; "
             "geography and pooling window choose which run is shown.")), id="defn", open=False, class_="mb-2"),
         ui.input_select("view", "Compare", {k: v[0] for k, v in state.ES_VIEWS.items()}, selected="bounds", width="100%"),
+        ui.output_ui("missing"),
         ui.card(ui.card_header(ui.output_text("title")), output_widget("plot"), full_screen=True),
         ui.card(ui.card_header("Joint tests"), ui.output_ui("verdict"), ui.output_data_frame("tests")),
     )
@@ -56,6 +60,16 @@ def panel_server(input, output, session, ctx):
             return None
 
     specs = reactive.calc(lambda: state.ES_VIEWS[input.view()][1])
+
+    @render.ui
+    def missing():
+        e = es()
+        req(e is not None)
+        gone = [s for s in specs() if s not in set(e[0].spec)]
+        if not gone:
+            return None
+        return ui.div(f"Not in the stored output: {', '.join(gone)}. Rerun `Rscript r/event_study_fixed_pairs.R` to add them.",
+                      class_="alert alert-danger py-1 px-2 mb-1 small")
 
     @render.text
     def title():

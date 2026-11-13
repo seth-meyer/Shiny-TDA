@@ -310,3 +310,14 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   evidence either way (low power), but it is the restriction rejected in G4-c, and this is what it buys.
 - None of this is a result: plain CRSE with 18 treated clusters, no wild bootstrap, regression to the mean not addressed.
 - **App:** Event Study tab built from these files (three views: suppression bounds, peak/col split, restricted samples).
+
+## 2026-11-13 — Direction after the first event study (Seth: option c)
+
+- **P5-n f(peak) with the pre-period from 2012 becomes the working main outcome; fixed-pair prominence stays as the descriptive
+  topological object and keeps its own inference track.** *Reason:* prominence = f(peak) - f(col) and the col side is noise
+  (P5-l). *Cost, to be stated wherever this is reported:* 2012 was chosen after seeing that 2008-2011 fail pre-trends, so the
+  restricted run's pre-trend test is not a test; the full-period f(peak) run is always shown beside it. f(peak) on peak
+  counties is an ordinary county DiD on a selected sample: what is topological about it is only which counties are in it.
+  Specs `f_peak_2012` and `prom_2012` added to the R script (`PRE_START <- 2012L`); app view "f(peak) as the outcome".
+- **Order of work (option c):** (1) the 2012 specifications; (2) inference for both tracks: wild cluster bootstrap in R, then
+  the Phase 5 parametric bootstrap of pair prominence.

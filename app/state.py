@@ -140,11 +140,13 @@ def vine_table(v: pd.DataFrame, vine_id: str) -> pd.DataFrame:
 
 ES_VIEWS = {"bounds": ("Prominence, three ways (posterior mean, suppressed = 1, suppressed = 4)", ["main", "sup1", "sup4"]),
             "sides": ("Prominence split into its two sides: f(peak) and f(col)", ["main", "f_peak", "f_col"]),
-            "samples": ("Prominence in restricted samples (col published, adjacent pairs)", ["main", "colpub", "adjacent"])}
+            "samples": ("Prominence in restricted samples (col published, adjacent pairs)", ["main", "colpub", "adjacent"]),
+            "peak2012": ("f(peak) as the outcome: full period against 2012 onward (P5-n)", ["f_peak", "f_peak_2012", "prom_2012"])}
 
 
 def es_tests_table(tests: pd.DataFrame, specs: list[str]) -> pd.DataFrame:
     """Joint Wald tests, one row per specification: pre-period (parallel trends) and post-period (any effect)."""
+    specs = [s for s in specs if s in set(tests.spec)]                  # a view may name runs an older output file lacks
     t = tests[tests.spec.isin(specs)]
     w = t.pivot(index="spec", columns="test", values=["stat", "p_value"]).reindex(specs)
     first = t.drop_duplicates("spec").set_index("spec").reindex(specs)
