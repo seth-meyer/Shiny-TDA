@@ -138,6 +138,26 @@ def vine_table(v: pd.DataFrame, vine_id: str) -> pd.DataFrame:
     })
 
 
+ES_VIEWS = {"bounds": ("Prominence, three ways (posterior mean, suppressed = 1, suppressed = 4)", ["main", "sup1", "sup4"]),
+            "sides": ("Prominence split into its two sides: f(peak) and f(col)", ["main", "f_peak", "f_col"]),
+            "samples": ("Prominence in restricted samples (col published, adjacent pairs)", ["main", "colpub", "adjacent"])}
+
+
+def es_tests_table(tests: pd.DataFrame, specs: list[str]) -> pd.DataFrame:
+    """Joint Wald tests, one row per specification: pre-period (parallel trends) and post-period (any effect)."""
+    t = tests[tests.spec.isin(specs)]
+    w = t.pivot(index="spec", columns="test", values=["stat", "p_value"]).reindex(specs)
+    first = t.drop_duplicates("spec").set_index("spec").reindex(specs)
+    fmt_p = lambda p: "—" if pd.isna(p) else ("< 0.0001" if p < 1e-4 else f"{p:.4f}")
+    return pd.DataFrame({
+        "Specification": first.label.to_numpy(), "Outcome": first.outcome.to_numpy(),
+        "Pre-trend F": w[("stat", "pre")].round(2).to_numpy(), "Pre-trend p": [fmt_p(p) for p in w[("p_value", "pre")]],
+        "Post F": w[("stat", "post")].round(2).to_numpy(), "Post p": [fmt_p(p) for p in w[("p_value", "post")]],
+        "Pairs": first.n_pairs.to_numpy(), "Treated pairs": first.n_treated_pairs.to_numpy(),
+        "Treated states": first.n_treated_clusters.to_numpy(), "Obs.": first.n_obs.to_numpy(),
+    })
+
+
 def basin_view(table: pd.DataFrame, rule: str = "none") -> pd.DataFrame:
     """Basins whose peak passes the display rule (G4-a), largest 13+ population first."""
     return table[rule_mask(table, rule).to_numpy()].sort_values("pop13", ascending=False).reset_index(drop=True)
@@ -328,6 +348,16 @@ class Store:
             v["peak"], v["col"], v["parent"] = v.peak_fips.map(n), v.col_fips.map(n), v.parent_peak_fips.map(n)
             return v
         return self._memo(("vine", geo_id, sid, window, indicator), load)
+
+    # ---- event study (written by r/event_study_fixed_pairs.R) ------------------------------------------------------
+    def event_study(self, geo_id: str, window: int) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+        """(coefficients, joint tests) from the R script, or None when it has not been run for this geography and window.
+        # R: arrow::read_parquet() of the two files the script wrote with arrow::write_parquet()."""
+        def load():
+            d = self.derived / "event_study"
+            fc, ft = d / f"event_study_coefs_{tag(geo_id)}_w{window}.parquet", d / f"event_study_tests_{tag(geo_id)}_w{window}.parquet"
+            return (pd.read_parquet(fc), pd.read_parquet(ft)) if fc.exists() and ft.exists() else None
+        return self._memo(("es", geo_id, window), load)
 
     # ---- noise -----------------------------------------------------------------------------------------------------
     def noise_by_year(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:

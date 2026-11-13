@@ -406,3 +406,40 @@ def vine_xy(fig, vine_id: str | None) -> tuple[list, list]:
                     ys.append(y)
     return xs, ys
 
+
+# ---- event study -----------------------------------------------------------------------------------------------------
+ES_COLORS = [INK, "#2a78d6", "#eb6834"]
+
+
+def event_study_figure(coefs: pd.DataFrame | None, specs: list[str], ref_year: int = 2019, start_year: int = 2020, covid_years=(2020,),
+                       message: str = "The event study has not been run for this choice.", height: int = 520) -> go.Figure:
+    """Coefficients beta_k with 95% intervals against calendar year, one trace per specification (at most three, dodged
+    sideways so the intervals do not overlap). The reference year is drawn as an open point at exactly 0; dropped regime
+    years are shaded; a vertical line marks the first post year.
+    # R: fixest::iplot(list(m1, m2, m3)), with year on the axis instead of event time."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=60, r=10, t=10, b=45), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE, hovermode="closest",
+                      legend=dict(orientation="h", y=-0.16, yanchor="top", x=0, font=dict(color=INK)),
+                      xaxis=dict(title_text="year", dtick=1, gridcolor=GRID, zeroline=False, linecolor="#c3c2b7"),
+                      yaxis=dict(title_text="coefficient on treated × year (log points)", gridcolor=GRID, zeroline=True, zerolinecolor=INK,
+                                 zerolinewidth=1, linecolor="#c3c2b7"))
+    if coefs is None or coefs.empty:
+        fig.add_annotation(text=message, showarrow=False, xref="paper", yref="paper", x=0.5, y=0.5, font=dict(color=MUTED))
+        return fig
+    specs = [s for s in specs if s in set(coefs.spec)][:3]
+    offs = np.linspace(-0.18, 0.18, len(specs)) if len(specs) > 1 else [0.0]
+    for sp, off, color in zip(specs, offs, ES_COLORS):
+        c = coefs[coefs.spec == sp].sort_values("year")
+        hover = [f"<b>{lab}</b> · {y} (k = {k:+d})<br>β = {b:.3f} (se {se:.3f})<br>95% CI [{lo:.3f}, {hi:.3f}] · p = {p:.3f}<br>treated pairs: {n}"
+                 for lab, y, k, b, se, lo, hi, p, n in zip(c.label, c.year, c.event_time, c.estimate, c.se, c.ci_lo, c.ci_hi, c.p_value, c.n_treated_pairs)]
+        fig.add_trace(go.Scatter(x=(c.year + off).tolist(), y=c.estimate.tolist(), mode="markers", name=str(c.label.iloc[0]), hovertext=hover,
+                                 hovertemplate="%{hovertext}<extra></extra>", marker=dict(size=7, color=color),
+                                 error_y=dict(type="data", symmetric=False, array=(c.ci_hi - c.estimate).tolist(),
+                                              arrayminus=(c.estimate - c.ci_lo).tolist(), color=color, thickness=1.2, width=3)))
+    fig.add_trace(go.Scatter(x=[ref_year], y=[0.0], mode="markers", name=f"reference year ({ref_year}) = 0", hoverinfo="skip",
+                             marker=dict(size=10, symbol="circle-open", color=INK, line=dict(width=2))))
+    for cy in covid_years:
+        fig.add_vrect(x0=cy - 0.5, x1=cy + 0.5, fillcolor="#eda100", opacity=0.14, line_width=0, layer="below")
+    fig.add_vline(x=start_year - 0.5, line=dict(color=INK, width=1, dash="dot"))
+    return fig
+

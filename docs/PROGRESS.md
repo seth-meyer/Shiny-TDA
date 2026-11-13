@@ -37,21 +37,23 @@
         for Vineyard / Distances / Event Study / Merge Tree; 14 tests in `tests/test_app.py`; decisions P6-a..g
   - [x] click-through run by Claude in headless Chrome on a staged copy (both geographies, both directions, all three tabs)
   - [x] Seth's click-through on the Mac (2026-11-13): 11/11 pass; play interval lengthened, basin definition added
-  - [ ] Methods tab; obs-status transitions view; remaining tabs wait on Phase 5
+  - [x] Vineyard tab and Event Study tab (2026-11-13)
+  - [ ] Merge Tree tab (data exists) · Distances tab (needs Phase 5 distances) · Methods tab · obs-status transitions view
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-13)
-- Union-find H0 implemented (`claude_implements`) and checked against every stored GUDHI diagram. Merge trees and vineyards
-  are on disk for both geographies, both EB methods, windows 1-3, both indicators. Vineyard tab built.
-- Headline: on annual surfaces only 44% of class-years keep the same peak and the col changes in 69% of those (P5-h).
-- `r/event_study_fixed_pairs.R` extended (joint tests, pair counts, f(peak)/f(col) split, parquet output) but not run.
-- Fixed in the app: a table re-render could move the selection to whatever class sat in the old row number.
+- Union-find, merge trees, vineyards, Vineyard tab and Event Study tab are built and committed. 99 tests pass (2 GUDHI modules skip).
+- Event study, first complete run (DECISIONS P5-k..m): prominence shows no post-2020 effect and fails the pre-trend test;
+  the movement is in f(peak) (post -0.08 to -0.17, but pre-trends fail on 2008-2011); f(col) is noise.
+- Seth has seen neither new tab on the Mac yet.
 
 ## Next action
-**Seth:** rerun `Rscript r/event_study_fixed_pairs.R` and paste the printed "Joint tests" table (or any error). It writes
-`Data/derived/event_study/`, which the Event Study tab will read.
+**Seth:** restart the app (`uv run shiny run app/app.py`) and look at the Vineyard and Event Study tabs; report anything broken
+or unclear. Then decide the question below, which sets what gets built next.
 
 ## Open questions for Seth
+- **Direction after P5-k..m.** The fixed-pair prominence outcome is dominated by col noise. Options: (a) keep it as specified and
+  finish inference (wild bootstrap + the Phase 5 parametric bootstrap); (b) make f(peak) with a restricted pre-period (2012+)
+  the main outcome and prominence the descriptive one; (c) both. Claude's recommendation: (c), with (b) first.
 - Vineyard hop limit (P5-f): peaks more than 2 counties apart are never linked. Keep 2?
-- Look at the Vineyard tab on the Mac (EHE peaks, then "Largest by median prominence" with the 3-year window).
 - Prison-county reading of small peaks: unverified, parked for a later review.

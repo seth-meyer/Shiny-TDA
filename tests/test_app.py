@@ -291,3 +291,49 @@ def test_store_vineyard(store):
     assert store.vineyard("state:06", "bym2", 3, "hiv_diagnoses") is None
     s = state.vine_summary(v)
     assert len(plots.vineyard_figure(v[v.vine_id.isin(state.pick_vines(s, "ehe", 40).vine_id)]).data) == 8
+
+
+# ---- event study tab -------------------------------------------------------------------------------------------------
+def es_frames():
+    rows = []
+    for spec, label, shift in (("main", "main", 0.0), ("sup1", "suppressed = 1", 0.01), ("sup4", "suppressed = 4", -0.01), ("f_peak", "f(peak) only", 0.1)):
+        for k in (-3, -2, 1, 2):
+            b = -0.1 * (k > 0) + shift
+            rows.append((spec, label, "prominence", 1, "national_conus", k, b, 0.05, 0.04, b - 0.1, b + 0.1, 100, 10, 3, 2020 + k, k > 0))
+    coefs = pd.DataFrame(rows, columns=["spec", "label", "outcome", "window", "geo_id", "event_time", "estimate", "se", "p_value", "ci_lo", "ci_hi",
+                                        "n_obs", "n_pairs", "n_treated_pairs", "year", "post"])
+    tests = pd.DataFrame([(s, l, "prominence", t, st, p, 100, 10, 3, 2) for s, l in (("main", "main"), ("sup1", "suppressed = 1"), ("sup4", "suppressed = 4"))
+                          for t, st, p in (("pre", 4.4, 0.0002), ("post", 0.9, 0.47))],
+                         columns=["spec", "label", "outcome", "test", "stat", "p_value", "n_obs", "n_pairs", "n_treated_pairs", "n_treated_clusters"])
+    return coefs, tests
+
+
+def test_event_study_figure_and_table():
+    coefs, tests = es_frames()
+    fig = plots.event_study_figure(coefs, ["main", "sup1", "sup4"], ref_year=2019, start_year=2020, covid_years=[2020])
+    assert [t.name for t in fig.data] == ["main", "suppressed = 1", "suppressed = 4", "reference year (2019) = 0"]
+    main = fig.data[0]
+    assert list(main.y) == pytest.approx([0.0, 0.0, -0.1, -0.1])                                   # estimates are plotted as given: no sign change
+    assert [round(x) for x in main.x] == [2017, 2018, 2021, 2022] and 2020 not in [round(x) for x in main.x]   # event time -> year; 2020 absent
+    assert list(main.error_y.array) == pytest.approx([0.1] * 4) and list(main.error_y.arrayminus) == pytest.approx([0.1] * 4)
+    assert list(fig.data[-1].x) == [2019] and list(fig.data[-1].y) == [0.0]
+    assert len({round(t.x[0], 3) for t in fig.data[:3]}) == 3                                       # the three series are dodged apart
+    assert len(plots.event_study_figure(coefs, ["main", "nope"]).data) == 2                         # unknown specs are skipped
+    assert len(plots.event_study_figure(None, ["main"]).data) == 0
+    t = state.es_tests_table(tests, ["main", "sup1"])
+    assert t["Pre-trend p"].tolist() == ["0.0002", "0.0002"] and t["Post p"].tolist() == ["0.4700", "0.4700"] and t["Treated pairs"].tolist() == [3, 3]
+    assert set(sum((v[1] for v in state.ES_VIEWS.values()), [])) == {"main", "sup1", "sup4", "f_peak", "f_col", "colpub", "adjacent"}
+
+
+def test_store_event_study(store):
+    e = store.event_study("national_conus", 1)
+    if e is None:
+        pytest.skip("run Rscript r/event_study_fixed_pairs.R first")
+    coefs, tests = e
+    assert set(coefs.spec) >= {"main", "sup1", "sup4", "f_peak", "f_col"} and (coefs.year == coefs.event_time + 2020).all()
+    assert not coefs.event_time.isin([-1, 0]).any()                                                 # reference year and dropped 2020
+    assert (coefs.ci_lo <= coefs.estimate).all() and (coefs.estimate <= coefs.ci_hi).all()
+    w = coefs.pivot(index="event_time", columns="spec", values="estimate")
+    assert np.allclose(w.main, w.f_peak - w.f_col, atol=1e-9)                                       # prominence = f(peak) - f(col), coefficient by coefficient
+    assert len(state.es_tests_table(tests, ["main", "f_peak", "f_col"])) == 3
+    assert store.event_study("state:06", 1) is None

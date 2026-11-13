@@ -285,3 +285,28 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
   `Data/derived/event_study/event_study_{coefs,tests}_<geo>_w<W>.parquet`. Not run by Claude.
 - **App:** table clicks are read from the raw browser input (`_map.clicked_rows`), because `table.cell_selection()` is
   re-issued with the old row number when a table's data changes; that could silently move the selection to another class.
+
+## 2026-11-13 — Event study, first complete run (Seth ran it; Claude's reading)
+
+Annual surfaces, national, 451 fixed pairs, 29 treated pairs in 18 states, 2020 dropped, reference 2019, CRSE by state of the peak.
+Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.parquet`. Joint Wald tests (pre: 11 df; post: 4 df):
+
+| spec | pre F | pre p | post F | post p |
+|---|---|---|---|---|
+| prominence (main) | 4.40 | 0.0002 | 0.90 | 0.47 |
+| suppressed = 1 | 4.74 | 0.0001 | 0.86 | 0.49 |
+| suppressed = 4 | 4.11 | 0.0003 | 0.82 | 0.52 |
+| col published (88 pairs, 16 treated, 10 states) | 1.19 | 0.34 | 0.73 | 0.58 |
+| adjacent pairs (296 pairs, 9 treated, 8 states) | 7.82 | <0.0001 | 1.05 | 0.39 |
+| f(peak) only | 12.30 | <0.0001 | 5.08 | 0.0018 |
+| f(col) only | 3.30 | 0.0021 | 0.81 | 0.52 |
+
+- **P5-k Prominence: no detectable post-2020 effect, and parallel pre-trends are rejected** in the main specification and under
+  both suppression bounds. The identity beta(prominence) = beta(f_peak) - beta(f_col) holds to 4e-15.
+- **P5-l The signal is on the peak side, the noise on the col side.** f(peak): post coefficients -0.08 to -0.17, jointly
+  significant, but pre-trends fail badly, driven by 2008-2011 (+0.21 to +0.30); 2012-2018 are near zero. f(col): no post
+  effect, wide intervals. Subtracting f(col) adds its noise to the outcome without adding identifying variation.
+- **P5-m The col-published sample is the only one that passes the pre-trend test**, with 16 treated pairs in 10 states: weak
+  evidence either way (low power), but it is the restriction rejected in G4-c, and this is what it buys.
+- None of this is a result: plain CRSE with 18 treated clusters, no wild bootstrap, regression to the mean not addressed.
+- **App:** Event Study tab built from these files (three views: suppression bounds, peak/col split, restricted samples).
