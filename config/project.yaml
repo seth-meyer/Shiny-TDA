@@ -23,7 +23,7 @@ years:
   covid_regime: [2020]
   ehe_selection_years: [2016, 2017]
   pre_period_window: [2012, 2014]     # must not overlap ehe_selection_years (asserted in code + test 14)
-  pooling_windows: [1, 3]
+  pooling_windows: [1, 2, 3]            # 2 exists for the 2016-2017 EHE selection window (w2 ending 2017)
 
 suppression:
   labels: {suppressed: "Data suppressed", not_available: "Data not available"}

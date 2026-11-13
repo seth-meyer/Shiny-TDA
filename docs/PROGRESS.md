@@ -22,37 +22,39 @@
   - [x] §7 tests 1–5, 7, 8 pass with GUDHI (13 tests; they skip where GUDHI is not installed)
   - [x] diagrams for both geographies, every year, both EB methods, both windows, both indicators
   - [x] METHODS §2–4 (prominence, invariance, linear response)
-- [ ] Phase 4 — Spike report (→ Gate 4)
+- [x] **Phase 4 — Spike report** (2026-11-12) — **STOPPED AT GATE 4, waiting for Seth**
+  - [x] `tda-panel spike` -> `reports/spike_prominence_ehe.md`, CSVs, maps; 2016–2017 window; suppression-impact and small-county sections
+  - [x] BYM2 in Stan for three windows (short runs; robustness only)
+  - [x] draft basin-treatment analysis (`reports/draft_basin_treatment.md`)
+  - [ ] Seth's Gate 4 decisions
 - [ ] Phase 5 — Panel dynamics
 - [ ] Phase 6 — Shiny for Python app
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-12)
-- Phases 0–3 complete. Diagrams in `Data/derived/diagrams/` (8 files). National, diagnoses: about 450 finite H0 classes per
-  diagram under global EB, about 320 under local EB.
-- First look (2012–2014 pooled, global EB): the national maximum is Reeves County TX, and Borden and Concho Counties TX are in the
-  top ten — tiny counties. 48 peaks are zero-count counties. Small-county noise is shaping the diagram; Phase 4 must quantify it.
-- INLA is unavailable on the Mac and in Claude's cloud workspace; BYM2 unrun.
+- Gate 4 reached. Headline: 27–32 of 49 EHE jurisdictions are peaks; 12–16 are in the top 50; metros collapse into one class;
+  LA County is 65th/207th by prominence and not a peak in 2022–2024.
+- Threats found: (i) cols are suppressed counties in 58–74% of top-50 classes and carry ~70% of the over-time variance of
+  prominence for EHE peaks; (ii) for the highest peaks the col is a remote county (DC's col is Jeff Davis County), so the pair is
+  not a contiguous-county comparison; (iii) a quarter of top-50 peaks are small counties, the persistent ones probably
+  correctional facilities (unverified).
+- In the 2012–2014 pairs: 32 EHE peaks, 29 with an untreated col, 0 pairs with only the col treated, 419 untreated pairs.
+  Requiring a published col leaves 88 pairs (19 EHE peaks); with peak >= 50k as well, 51 pairs.
 
-## Memo to self — resume here (Phase 4: spike report, then STOP at Gate 4)
-1. Test commands. Device shell (no GUDHI; GUDHI tests skip): `~/.venv-tda/bin/python -m pytest -q -p no:cacheprovider`.
-   Cloud workspace (GUDHI): stage a tarball of `src tests config pyproject.toml Data/derived/{geo,smoothed,diagrams}` +
-   `Data/interim/panel_county_year.parquet`, `pip install gudhi ...`, work under /mnt/user-data/outputs/TDA-EHE, copy results back.
-2. `tda-panel spike` -> `reports/spike_prominence_ehe.md` + CSVs + PNG maps. Needs named pooled windows that do not exist yet:
-   pre-period 2012–2014 (= w3 ending 2014, exists), selection 2016–2017 (2-year window: add `window=2` or a named-window path in
-   `pipeline_smooth`), latest three years 2022–2024 (= w3 ending 2024, exists).
-3. Contents per build prompt Phase 4 items 1–6, plus the G0-8 section "Impact of suppression": diagrams with every suppressed count
-   at 1 vs at 4, bottleneck distances, share of top-50 peaks/cols by status, pairings that change.
-4. Count rank for 2016–17: sum of `cases` with suppressed counts bounded (rank on midpoint; report the bound).
-5. Raw-rate comparison (item 4): raw rates have zeros, so log is undefined — use log((y + 0.5)/n) and say so.
-6. Present the headline in <= 10 lines and STOP. No app work until Seth says go.
+## Memo to self — resume here
+1. Do NOT start Phase 5 or the app until Seth answers Gate 4.
+2. If he keeps fixed pairs: implement `fixed_pairs.py` with the peak rule as a parameter (20k / 50k / expected >= 5) and a
+   `col_published` switch; assert the definition window does not overlap 2016–2017; export `pair_panel.parquet`.
+3. If he prefers basins: promote `scripts/draft_basin_treatment.py` to a module (watershed assignment), define the outcome
+   (basin-pooled rate? peak-minus-basin-rim?), and write the derivation into METHODS before coding.
+4. Cloud workspace for GUDHI/Stan: build takes ~8 min (CmdStan 2.36 from GitHub; model must be compiled under /tmp, and long
+   runs must be launched with the Bash tool's background mode from a /tmp working directory).
+5. Still open: verify the prison-county identification against a facility list; 1–4 rule vs AtlasPlus notes; EHE list visual check.
 
 ## Next action
-**Claude:** Phase 4 step 2 — add the 2016–2017 pooled window and write `tda-panel spike`.
+**Seth:** decide the fixed-pair question (keep as specified / require a published col / switch to basins) — see the chat summary of 2026-11-12.
 
 ## Open questions for Seth
-- `prominence.superlevel_h0` is yours to implement whenever you want; the docstring is the spec, METHODS §2 the derivation.
-- BYM2: skip for v1 (recommended), or fit BYM2 in Stan for a few key windows (Stan is reachable; it can also model the 1–4 censoring)?
-- METHODS R2 / P2-b: shrink small counties toward the county-mean rate (current) or the pooled national rate?
-- Minimum-population rule for peaks? Tiny counties (Reeves, Borden, Concho TX) rank among the most prominent hotspots.
-- Vintage 2025 county totals; EHE list visual check; water adjacency default; 1–4 rule vs AtlasPlus technical notes.
+- Fixed-pair design decision (above). Include the 2-sd rule as a toggle or only as a displayed column?
+- App: on hold until the above is decided.
+- `prominence.superlevel_h0` is yours to implement; METHODS R2 (prior mean); Vintage 2025 county totals; water adjacency default.

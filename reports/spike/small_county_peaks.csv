@@ -1,0 +1,29 @@
+window,rank,peak,fips,pop 13+,cases in window,status,rate/100k,prominence,z,windows as top-50 peak (of 15)
+pre-period 2012–2014,1,Reeves County,48389,"12,307",44,positive,89.48890661303533,global max,—,10
+pre-period 2012–2014,6,Borden County,48033,556,8,positive,59.90764772844558,2.12,5.5,3
+pre-period 2012–2014,7,Oglala Lakota County,46102,"10,098",10–16,suppressed,32.474467561030515,1.89,1.8,4
+pre-period 2012–2014,10,Concho County,48095,"3,704",7–13,suppressed,39.329303437763656,1.85,1.8,4
+pre-period 2012–2014,15,Willacy County,48489,"17,997",27,positive,41.58382425124482,1.75,4.5,8
+pre-period 2012–2014,16,Frio County,48163,"15,180",23,positive,40.758011212838056,1.71,2.3,15
+pre-period 2012–2014,17,Petersburg city,51730,"27,302",48,positive,51.440371602493,1.66,5.3,11
+pre-period 2012–2014,19,Jones County,48253,"17,433",21,positive,33.51868913709518,1.64,2.2,13
+selection 2016–2017,1,Union County,12125,"13,262",34,positive,82.93663278844446,global max,—,11
+selection 2016–2017,3,Scott County,18143,"19,932",29,positive,54.16641079122678,2.14,3.9,6
+selection 2016–2017,6,Reeves County,48389,"12,676",14–17,suppressed,41.879775268077545,1.80,1.9,10
+selection 2016–2017,10,Pickaway County,39129,"48,968",29,positive,26.552630805915182,1.68,2.4,9
+selection 2016–2017,14,Bledsoe County,47007,"13,214",7–10,suppressed,22.97999107586636,1.56,2.6,4
+selection 2016–2017,21,Grand Isle County,50013,"6,060",2–8,suppressed,15.190373816217235,1.40,2.2,4
+selection 2016–2017,22,Lincoln County,53043,"8,908",2–8,suppressed,13.550011758255621,1.39,1.6,1
+selection 2016–2017,23,Hot Spring County,05059,"28,707",28,positive,39.85144953680707,1.38,2.4,7
+selection 2016–2017,25,Petersburg city,51730,"26,302",26,positive,39.73078943236511,1.37,2.4,11
+latest 2022–2024,1,Butts County,13035,"23,013",71,positive,85.42832222186298,global max,—,7
+latest 2022–2024,2,Dewey County,46041,"3,672",13–19,suppressed,63.01125272757681,2.35,2.6,6
+latest 2022–2024,3,Frio County,48163,"15,760",51,positive,83.18259899404421,2.23,6.9,15
+latest 2022–2024,4,Jones County,48253,"18,275",45,positive,65.74604377225977,2.18,2.4,13
+latest 2022–2024,6,Adams County,28001,"24,708",53,positive,60.51889889344972,1.90,6.2,4
+latest 2022–2024,7,Union County,12125,"13,389",30,positive,56.12480840629548,1.86,3.8,11
+latest 2022–2024,12,Powell County,30077,"6,371",3–12,suppressed,17.818946752958777,1.51,2.3,2
+latest 2022–2024,13,Harrisonburg city,51660,"44,608",22,positive,15.58744953922336,1.51,3.1,2
+latest 2022–2024,14,Teton County,56039,"20,647",8–14,suppressed,16.082054724582573,1.50,1.6,2
+latest 2022–2024,15,Bee County,48025,"26,864",38,positive,40.85221110145611,1.47,2.6,10
+latest 2022–2024,23,Washington County,23029,"27,487",3–12,suppressed,7.818461600783412,1.28,2.4,1

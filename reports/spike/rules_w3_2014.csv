@@ -1,0 +1,9 @@
+rule,classes kept,top-50: EHE counties,top-50: in rural EHE states,top-50: peak pop < 20k,top-50: median peak pop,top-50: median z,EHE counties that are peaks,EHE counties in top 100
+no rule (current),452,16,8,13,"413,446",3.1741287117578842,32,25
+"peak pop 13+ ≥ 20,000",241,20,11,0,"562,315",3.283356312527875,32,27
+"peak pop 13+ ≥ 50,000",163,24,9,0,"652,072",3.283356312527875,32,28
+peak expected count ≥ 5 in the window,310,18,8,10,"534,646",3.283356312527875,32,26
+peak has only published counts (no suppressed or zero year),166,18,9,8,"547,852",3.464267165148355,32,27
+prominence ≥ 2 posterior sd (z ≥ 2),90,20,10,8,"547,852",3.8126306199476816,31,31
+"local EB, no rule",283,19,8,10,"534,646",7.627635259995601,32,24
+"BYM2 (Stan), no rule",398,17,8,10,"534,646",3.9985106042386676,32,25

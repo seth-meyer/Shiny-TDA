@@ -99,5 +99,33 @@ def persist(geo: str = typer.Option("all"), complex_kind: str = typer.Option("ne
                 typer.echo(f"{g} {sid} w{w}: {len(res):,} classes; H0 finite per diagram: median {h0.groupby(['indicator', 'year']).size().median():.0f}")
 
 
+@app.command("bym2-assemble")
+def bym2_assemble() -> None:
+    """Combine per-window BYM2 (Stan) fits `_bym2_part_*.parquet` into smoothed_bym2_w<w>_<geo>.parquet + diagnostics CSV."""
+    import json
+    import pandas as pd
+    cfg = config_mod.load()
+    d = cfg.data / "derived" / "smoothed"
+    parts = sorted(d.glob("_bym2_part_*.parquet"))
+    if not parts:
+        raise typer.Exit("no BYM2 parts found")
+    allp = pd.concat([pd.read_parquet(f) for f in parts], ignore_index=True)
+    for (g, w), df in allp.groupby(["geo_id", "window"]):
+        df.to_parquet(d / f"smoothed_bym2_w{w}_{g.replace(':', '_')}.parquet", index=False)
+        typer.echo(f"bym2 {g} w{w}: years {sorted(df.year.unique())}")
+    diag = pd.DataFrame([json.loads(f.read_text()) for f in sorted(d.glob("_bym2_diag_*.json"))])
+    cfg.path("reports", "spike").mkdir(parents=True, exist_ok=True)
+    diag.to_csv(cfg.path("reports", "spike", "bym2_diagnostics.csv"), index=False)
+
+
+@app.command("spike")
+def spike() -> None:
+    """Phase 4 spike report: reports/spike_prominence_ehe.md, CSVs in reports/spike/, PNG maps. Needs GUDHI."""
+    from . import spike as spike_mod
+    cfg = config_mod.load()
+    cfg.path("reports", "spike_prominence_ehe.md").write_text(spike_mod.build(cfg), encoding="utf-8")
+    typer.echo("wrote reports/spike_prominence_ehe.md")
+
+
 if __name__ == "__main__":
     app()
