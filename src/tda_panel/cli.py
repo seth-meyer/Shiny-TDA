@@ -221,5 +221,48 @@ def vineyards() -> None:
     typer.echo("wrote reports/vineyards.md")
 
 
+@app.command("wildboot")
+def wildboot(window: int = typer.Option(1), b: int = typer.Option(9999, help="draws for the joint tests"),
+             b_single: int = typer.Option(1999, help="draws for each single coefficient")) -> None:
+    """Wild cluster (restricted) bootstrap p-values for the fixed-pair event study. Checks its regression against the R output first."""
+    import pandas as pd
+    from . import inference as inf
+    cfg = config_mod.load()
+    geo = "national_conus"
+    d = cfg.data / "derived" / "event_study"
+    d.mkdir(parents=True, exist_ok=True)
+    tests, coefs = inf.run(cfg, geo, window, b, b_single)
+    r = d / f"event_study_coefs_{geo}_w{window}.parquet"
+    if r.exists():
+        typer.echo("agreement with fixest (coefficients and standard errors):")
+        typer.echo(inf.check_against_r(coefs, pd.read_parquet(r)).to_string(index=False))
+    else:
+        typer.echo("R output not found: coefficients NOT checked against fixest")
+    tests.to_parquet(d / f"event_study_wildboot_{geo}_w{window}.parquet", index=False)
+    j = tests[tests.test.isin(["pre", "post"])]
+    typer.echo(j[["spec", "test", "stat", "p_analytic", "p_wild", "n_treated_pairs", "n_treated_clusters"]].round(4).to_string(index=False))
+
+
+@app.command("bootstrap")
+def bootstrap(b: int = typer.Option(0, help="replicates; 0 = config bootstrap.B"), processes: int = typer.Option(1),
+              budget: float = typer.Option(0.0, help="stop after this many seconds and keep what is done; 0 = no limit")) -> None:
+    """Parametric bootstrap of the annual global-EB surface: fixed-pair prominence, pairing stability, bottleneck distance to
+    the point estimate (needs GUDHI; left missing without it), and event-study coefficients. Slow: about 6 s per replicate.
+    Replicates are cached in Data/interim/bootstrap_cache/, so an interrupted run resumes where it stopped."""
+    from . import bootstrap as bs
+    cfg = config_mod.load()
+    geo = "national_conus"
+    d = cfg.data / "derived" / "bootstrap"
+    d.mkdir(parents=True, exist_ok=True)
+    res = bs.run(cfg, geo, b or None, processes=processes, budget_seconds=budget or None)
+    if res is None:
+        raise typer.Exit(code=3)
+    draws, summ, dist, es = res
+    for name, df in (("draws", draws), ("pair_summary", summ), ("distance", dist), ("event_study", es)):
+        df.to_parquet(d / f"boot_{name}_{geo}_w1.parquet", index=False)
+    typer.echo(f"{draws.b.nunique()} replicates; median sd of fixed-pair prominence {summ.boot_sd.median():.3f}; "
+               f"median bottleneck distance to the point estimate {dist.bottleneck_h0.median():.3f}")
+
+
 if __name__ == "__main__":
     app()

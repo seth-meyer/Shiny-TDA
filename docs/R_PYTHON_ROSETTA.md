@@ -108,3 +108,17 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Command-line argument | `commandArgs(trailingOnly = TRUE)` | `typer.Option(...)` / `sys.argv` |
 | Write parquet for the other language | `arrow::write_parquet(df, path)` | `df.to_parquet(path, index=False)` |
 | Joint Wald test on a coefficient subset | `fixest::wald(m, keep = "^event_time::-")` | `statsmodels` `res.wald_test(R)` |
+
+## Added in Phase 5c (inference)
+
+| Task | R | Python |
+|---|---|---|
+| Two-way FE event study | `fixest::feols(y ~ i(event_time, treat, ref = -1) \| pair_id + year, cluster = ~state)` | `inference.fit(d, "y")` (within transformation + OLS + CR1) |
+| Within transformation | `fixest::demean(y, f)` | subtract row means and column means of a (pair, year) array, add the grand mean |
+| Wild cluster bootstrap | `fwildclusterboot::boottest(m, param, clustid, B, impose_null = TRUE)` | `inference.wild_test(m, idx, B, seed)` |
+| Rademacher weights | `sample(c(-1, 1), G, replace = TRUE)` | `rng.choice([-1.0, 1.0], size=G)` |
+| Poisson draws | `rpois(n, lambda)` | `rng.poisson(lam)` |
+| Independent seeded streams | `parallel::clusterSetRNGStream()` / L'Ecuyer | `np.random.SeedSequence(seed).spawn(B)` |
+| Parallel map | `parallel::mclapply(jobs, f, mc.cores = 2)` | `multiprocessing.Pool(2).imap_unordered(f, jobs)` |
+| Tensor contraction | nested `crossprod()` / `apply()` | `np.einsum("ptk,ptb->bk", X, Y)` |
+| Save / resume intermediate results | `saveRDS()` per replicate | `np.savez_compressed()` per replicate |

@@ -86,7 +86,7 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find implemented by Claude 2026-11-13) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a pairs, 5b merge trees + vineyards done) · 6 Shiny app (core slice, Vineyard and Event Study tabs) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find implemented by Claude 2026-11-13) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a pairs, 5b merge trees + vineyards, 5c bootstraps done; distances and robustness left) · 6 Shiny app (core slice, Vineyard and Event Study tabs) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines

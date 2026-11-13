@@ -144,8 +144,17 @@ ES_VIEWS = {"bounds": ("Prominence, three ways (posterior mean, suppressed = 1, 
             "peak2012": ("f(peak) as the outcome: full period against 2012 onward (P5-n)", ["f_peak", "f_peak_2012", "prom_2012"])}
 
 
-def es_tests_table(tests: pd.DataFrame, specs: list[str]) -> pd.DataFrame:
-    """Joint Wald tests, one row per specification: pre-period (parallel trends) and post-period (any effect)."""
+def es_wild_p(wild: pd.DataFrame | None, spec: str, test: str) -> float:
+    """Wild cluster bootstrap p-value of a joint test ('pre' / 'post'), NaN when not computed."""
+    if wild is None:
+        return float("nan")
+    r = wild[(wild.spec == spec) & (wild.test == test)]
+    return float(r.p_wild.iloc[0]) if len(r) else float("nan")
+
+
+def es_tests_table(tests: pd.DataFrame, specs: list[str], wild: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Joint Wald tests, one row per specification: pre-period (parallel trends) and post-period (any effect).
+    'wild' columns are wild cluster bootstrap p-values of the same statistics."""
     specs = [s for s in specs if s in set(tests.spec)]                  # a view may name runs an older output file lacks
     t = tests[tests.spec.isin(specs)]
     w = t.pivot(index="spec", columns="test", values=["stat", "p_value"]).reindex(specs)
@@ -154,7 +163,9 @@ def es_tests_table(tests: pd.DataFrame, specs: list[str]) -> pd.DataFrame:
     return pd.DataFrame({
         "Specification": first.label.to_numpy(), "Outcome": first.outcome.to_numpy(),
         "Pre-trend F": w[("stat", "pre")].round(2).to_numpy(), "Pre-trend p": [fmt_p(p) for p in w[("p_value", "pre")]],
+        "Pre-trend p (wild)": [fmt_p(es_wild_p(wild, s, "pre")) for s in specs],
         "Post F": w[("stat", "post")].round(2).to_numpy(), "Post p": [fmt_p(p) for p in w[("p_value", "post")]],
+        "Post p (wild)": [fmt_p(es_wild_p(wild, s, "post")) for s in specs],
         "Pairs": first.n_pairs.to_numpy(), "Treated pairs": first.n_treated_pairs.to_numpy(),
         "Treated states": first.n_treated_clusters.to_numpy(), "Obs.": first.n_obs.to_numpy(),
     })
@@ -360,6 +371,20 @@ class Store:
             fc, ft = d / f"event_study_coefs_{tag(geo_id)}_w{window}.parquet", d / f"event_study_tests_{tag(geo_id)}_w{window}.parquet"
             return (pd.read_parquet(fc), pd.read_parquet(ft)) if fc.exists() and ft.exists() else None
         return self._memo(("es", geo_id, window), load)
+
+    def event_study_extras(self, geo_id: str, window: int) -> dict[str, pd.DataFrame]:
+        """Optional inference tables: 'wild' (wild cluster bootstrap p-values, `tda-panel wildboot`) and 'boot' (event-study
+        coefficients re-estimated on each parametric-bootstrap replicate, `tda-panel bootstrap`; annual window only)."""
+        def load():
+            out = {}
+            f = self.derived / "event_study" / f"event_study_wildboot_{tag(geo_id)}_w{window}.parquet"
+            if f.exists():
+                out["wild"] = pd.read_parquet(f)
+            f = self.derived / "bootstrap" / f"boot_event_study_{tag(geo_id)}_w{window}.parquet"
+            if f.exists():
+                out["boot"] = pd.read_parquet(f)
+            return out
+        return self._memo(("es_x", geo_id, window), load)
 
     # ---- noise -----------------------------------------------------------------------------------------------------
     def noise_by_year(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:

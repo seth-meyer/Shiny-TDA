@@ -17,7 +17,8 @@ def panel_ui():
     return ui.TagList(
         ui.div(ui.strong("Not a result yet. "),
                "Treatment is not randomly assigned and the pairs are chosen by the topology. Standard errors are cluster-robust by state of the "
-               "peak with about 20 treated clusters, which rejects too often; no wild bootstrap or parametric bootstrap has been run. "
+               "peak with 18 treated clusters, which rejects too often; the wild cluster bootstrap p-values, where shown, correct for that. "
+               "Regression to the mean and selection of the pairs are not corrected by any of it. "
                "A significant pre-trend test means the parallel-trends assumption fails for that specification.",
                class_="alert alert-warning py-1 px-2 mb-1 small"),
         ui.div(ui.strong("Regression to the mean. "),
@@ -88,31 +89,48 @@ def panel_server(input, output, session, ctx):
         return plots.event_study_figure(None if e is None else e[0], specs(), ref_year=int(cfg["ehe_start_year"]) - 1,
                                         start_year=int(cfg["ehe_start_year"]), covid_years=sorted(ctx.store.covid_years), message=msg)
 
+    extras = reactive.calc(lambda: ctx.store.event_study_extras(root.geo(), int(root.window())))
+
     @render.ui
     def verdict():
+        """One sentence per specification. Uses the wild cluster bootstrap p-values when they exist (they are the ones to
+        trust with ~18 treated clusters); otherwise the analytic ones, and says which."""
         e = es()
         req(e is not None)
+        wild = extras().get("wild")
         t = e[1][e[1].spec.isin(specs())]
+        fp = lambda p, d=3: "< 0.001" if p < 1e-3 else f"= {p:.{d}f}"
         out = []
         for sp in specs():
             r = t[t.spec == sp].set_index("test")
             if r.empty:
                 continue
-            pre, post = float(r.p_value["pre"]), float(r.p_value["post"])
-            label = r.label.iloc[0]
-            fp = lambda p, d=4: "< 0.0001" if p < 1e-4 else f"= {p:.{d}f}"
+            pre, post = state.es_wild_p(wild, sp, "pre"), state.es_wild_p(wild, sp, "post")
+            kind = "wild bootstrap"
+            if pre != pre or post != post:                          # NaN: no bootstrap for this run
+                pre, post, kind = float(r.p_value["pre"]), float(r.p_value["post"]), "analytic, not bootstrapped"
             if pre < 0.05:
                 txt = (f"pre-trend test rejects (p {fp(pre)}): treated and untreated pairs were already moving differently before 2020, "
-                       f"so the post coefficients are not a clean comparison" + (f", though they are jointly significant (p {fp(post)})." if post < 0.05 else "."))
-            elif post < 0.05:
-                txt = f"pre-trend test does not reject (p {fp(pre, 3)}); post coefficients are jointly significant (p {fp(post)})."
+                       "so the post coefficients are not a clean comparison" + (f", though they are jointly significant (p {fp(post)})." if post < 0.05 else "."))
             else:
-                txt = f"pre-trend test does not reject (p {fp(pre, 3)}) and neither does the post test (p {fp(post, 3)}): no detectable effect."
-            out.append(ui.tags.li(ui.strong(label + ": "), txt))
-        return ui.tags.ul(*out, class_="small mb-2")
+                lead = (f"pre-trend test is borderline (p {fp(pre)}): not rejected at 5%, but not reassuring either" if pre < 0.10
+                        else f"pre-trend test does not reject (p {fp(pre)})")
+                txt = (f"{lead}; post coefficients are jointly significant (p {fp(post)})." if post < 0.05
+                       else f"{lead}; the post test does not reject (p {fp(post)}): no detectable effect.")
+            out.append(ui.tags.li(ui.strong(r.label.iloc[0] + ": "), txt, ui.span(f" [{kind}]", class_="text-muted")))
+        boot = extras().get("boot")
+        note = None
+        if boot is not None and "main" in specs():
+            sd = boot.groupby(["outcome", "event_time"]).estimate.std().groupby("outcome").median()
+            c = e[0][e[0].spec == "main"].se.median()
+            note = ui.p(f"Count noise alone (parametric bootstrap, {boot.b.nunique()} replicates) moves a typical coefficient by "
+                        f"{sd.get('prominence', float('nan')):.3f} for prominence, {sd.get('f_peak', float('nan')):.3f} for f(peak) and "
+                        f"{sd.get('f_col', float('nan')):.3f} for f(col); the median clustered standard error of the main run is {c:.3f}.",
+                        class_="small text-muted mb-2")
+        return ui.TagList(ui.tags.ul(*out, class_="small mb-2"), note)
 
     @render.data_frame
     def tests():
         e = es()
         req(e is not None)
-        return render.DataGrid(state.es_tests_table(e[1], specs()), width="100%")
+        return render.DataGrid(state.es_tests_table(e[1], specs(), extras().get("wild")), width="100%")

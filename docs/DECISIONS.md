@@ -321,3 +321,45 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   Specs `f_peak_2012` and `prom_2012` added to the R script (`PRE_START <- 2012L`); app view "f(peak) as the outcome".
 - **Order of work (option c):** (1) the 2012 specifications; (2) inference for both tracks: wild cluster bootstrap in R, then
   the Phase 5 parametric bootstrap of pair prominence.
+
+## 2026-11-13 — Inference: wild cluster bootstrap and parametric bootstrap (Claude, at Seth's request; flag any you disagree with)
+
+- **P5-o The bootstraps are in Python, not R** (a departure from D2 for this step only). *Reason:* `fwildclusterboot` does not
+  install for Seth's R, and Claude cannot run R, so a hand-written R bootstrap would have gone out untested. `inference.fit`
+  re-estimates the event study by the within transformation; `check_against_r` asserts that every coefficient equals fixest's
+  to 1e-8 and every standard error to 1e-6 (they agree to 1e-13 and exactly), so the bootstrap runs on a regression known to be
+  the same one. The R script remains the source of the point estimates.
+- **P5-p Wild cluster restricted bootstrap** (`tda-panel wildboot`): Rademacher weights by state of the peak (47 clusters),
+  null imposed, studentised Wald statistic, 9,999 draws for the joint tests and 1,999 per single coefficient, seeded.
+  Joint tests, analytic p -> wild p:
+
+  | spec | pre | post |
+  |---|---|---|
+  | prominence (main) | 0.0002 -> 0.081 | 0.47 -> 0.59 |
+  | suppressed = 1 | 0.0001 -> 0.074 | 0.49 -> 0.62 |
+  | suppressed = 4 | 0.0003 -> 0.051 | 0.52 -> 0.60 |
+  | col published | 0.34 -> 0.87 | 0.58 -> 0.80 |
+  | adjacent pairs | <0.0001 -> 0.26 | 0.39 -> 0.62 |
+  | f(peak) | <0.0001 -> <0.0001 | 0.0018 -> 0.0098 |
+  | f(col) | 0.0021 -> 0.22 | 0.52 -> 0.65 |
+  | f(peak), 2012 onward | 0.0003 -> 0.0082 | 0.0018 -> 0.0095 |
+  | prominence, 2012 onward | 0.0008 -> 0.027 | 0.47 -> 0.58 |
+
+  *Reading.* The analytic pre-trend rejections for prominence were largely an artefact of few treated clusters: with the
+  bootstrap they are borderline (0.05-0.08), and there is still no post effect. f(peak) is unchanged in substance: a post-2020
+  drop (p = 0.010) on top of pre-trends that fail (p < 0.0001), and **restricting to 2012 onward does not repair them
+  (p = 0.008)**. P5-n's working outcome therefore does not pass its own diagnostic. In a saturated event study, dropping early
+  years cannot change the remaining coefficients (the post F is identical, 5.08); it only changes which ones are tested.
+- **P5-q Parametric bootstrap** (`tda-panel bootstrap`, B = 200, seed 20261111, annual global-EB surface, national): draw
+  y* ~ Poisson(n x theta_hat) per available cell, re-apply the 1-4 publication rule to the draw, re-smooth (prior re-estimated),
+  H0 by union-find. Files in `Data/derived/bootstrap/`; replicates cached in `Data/interim/bootstrap_cache/` so a run resumes.
+  Findings: median bootstrap sd of fixed-pair prominence 0.42 (EHE pairs 0.29); for EHE pairs sd of f(peak) 0.06 against
+  sd of f(col) 0.28; the fixed pairing holds in 7% of replicate pair-years (EHE 12%), EHE peaks remain peaks in 88%; median
+  bottleneck distance of a replicate's H0 diagram to the point estimate 0.46 log points (5-95%: 0.35-0.72), larger than the
+  median prominence (about 0.4). Count noise alone moves an event-study coefficient by about 0.083 (prominence), 0.029
+  (f(peak)), 0.079 (f(col)), against a median clustered se of 0.099 for prominence: roughly two thirds of that coefficient's
+  sampling variance is Poisson noise and suppression at the col.
+  *Limits:* it resamples around the already-shrunken surface and re-smooths, so replicate means are not centred on the point
+  estimates (use the spreads, not the means); it carries no uncertainty beyond count noise.
+- GUDHI call convention: `bottleneck_distance` needs points above the diagonal, so the stored (birth, death) columns are
+  swapped for the call (a reflection; no value is negated). Passing them unswapped returns 0.

@@ -338,3 +338,26 @@ def test_store_event_study(store):
     assert np.allclose(w.main, w.f_peak - w.f_col, atol=1e-9)                                       # prominence = f(peak) - f(col), coefficient by coefficient
     assert len(state.es_tests_table(tests, ["main", "f_peak", "f_col"])) == 3
     assert store.event_study("state:06", 1) is None
+
+
+def test_event_study_wild_columns():
+    _, tests = es_frames()
+    wild = pd.DataFrame({"spec": ["main", "main", "main"], "test": ["pre", "post", "k=1"], "p_wild": [0.08, 0.59, 0.2]})
+    assert state.es_wild_p(wild, "main", "pre") == 0.08 and np.isnan(state.es_wild_p(wild, "sup1", "pre")) and np.isnan(state.es_wild_p(None, "main", "pre"))
+    t = state.es_tests_table(tests, ["main", "sup1"], wild)
+    assert t["Pre-trend p (wild)"].tolist() == ["0.0800", "—"] and t["Post p (wild)"].tolist() == ["0.5900", "—"]
+    assert t["Pre-trend p"].tolist() == ["0.0002", "0.0002"]                                         # the analytic column is untouched
+    assert state.es_tests_table(tests, ["main"])["Pre-trend p (wild)"].tolist() == ["—"]
+
+
+def test_store_event_study_extras(store):
+    x = store.event_study_extras("national_conus", 1)
+    if "wild" not in x:
+        pytest.skip("run `tda-panel wildboot` first")
+    w = x["wild"]
+    assert w.p_wild.between(0, 1).all() and set(w.test) >= {"pre", "post"}
+    e = store.event_study("national_conus", 1)
+    if e is not None:                                                                                # same statistics as fixest's
+        j = w[w.test.isin(["pre", "post"])].merge(e[1], on=["spec", "test"], suffixes=("", "_r"))
+        assert len(j) and np.allclose(j.stat, j.stat_r, rtol=1e-6)
+    assert store.event_study_extras("state:06", 1) == {}

@@ -31,7 +31,8 @@
 - [ ] Phase 5 — Panel dynamics
   - [x] 5a fixed pairs + pair panel with the G4-c mitigations (`tda-panel pairs`), R event-study sketch (not run)
   - [x] 5b union-find `superlevel_h0`, merge trees, vineyards (`tda-panel vineyards`, `reports/vineyards.md`), Vineyard tab (2026-11-13)
-  - [ ] distance matrices · parametric bootstrap · nerve-vs-flag and land-only robustness
+  - [x] 5c wild cluster bootstrap (`tda-panel wildboot`) and parametric bootstrap (`tda-panel bootstrap`, B = 200) (2026-11-13)
+  - [ ] distance matrices · nerve-vs-flag and land-only robustness
 - [ ] Phase 6 — Shiny for Python app
   - [x] core slice (2026-11-13): `state.py`, `plots.py`, Map ↔ Diagram, Basins, Data & Noise, sidebar, banners, placeholders
         for Vineyard / Distances / Event Study / Merge Tree; 14 tests in `tests/test_app.py`; decisions P6-a..g
@@ -42,17 +43,23 @@
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-13)
-- Union-find, merge trees, vineyards, Vineyard tab and Event Study tab are built and committed. 98 tests pass (2 GUDHI modules skip).
-- Event study, first complete run (DECISIONS P5-k..m): prominence shows no post-2020 effect and fails the pre-trend test;
-  the movement is in f(peak) (post -0.08 to -0.17, but pre-trends fail on 2008-2011); f(col) is noise.
-- Seth has seen neither new tab on the Mac yet.
+- Both bootstraps are done and in the Event Study tab (DECISIONS P5-o..q). The Python regression reproduces fixest exactly.
+- Wild bootstrap: prominence pre-trends go from "rejected" to borderline (p 0.05-0.08), still no post effect. f(peak): post
+  drop p = 0.010, but pre-trends fail (p < 0.0001), and still fail from 2012 onward (p = 0.008).
+- Parametric bootstrap: about two thirds of the sampling variance of a prominence coefficient is count noise and suppression
+  at the col; a replicate's H0 diagram is typically 0.46 log points from the point estimate, more than the median prominence.
+- The bootstraps were run in Claude's cloud workspace; outputs copied to `Data/derived/`. `wildboot` also runs in the
+  project shell (about 15 minutes); `bootstrap` needs GUDHI for the distance column.
 
 ## Next action
-**Seth:** rerun `Rscript r/event_study_fixed_pairs.R` and paste the "Joint tests" rows for `f_peak_2012` and `prom_2012`.
-Then open Event Study -> "f(peak) as the outcome".
+**Seth:** restart the app, open Event Study (all four views) and read DECISIONS P5-p and P5-q; then answer the question below.
 
 ## Open questions for Seth
-- Wild cluster bootstrap needs the R package `fwildclusterboot` (not on CRAN's default path for every R version; installs from
-  CRAN or r-universe). OK to add it as a dependency of the R script? If not, Claude writes the bootstrap by hand in the script.
-- Vineyard hop limit (P5-f): peaks more than 2 counties apart are never linked. Keep 2?
+- **What is the main estimand now?** f(peak) from 2012 fails its pre-trend test even with the bootstrap, so option (b) as
+  specified is not defensible as a causal design. Claude's recommendation: stop looking for a specification that passes, and
+  write this chapter as (1) a descriptive topology of hotspots (vineyards, basins, noise floor from the parametric bootstrap)
+  and (2) an honest null on prominence with the f(peak) decline reported as pre-existing; if a causal estimate is still
+  wanted, the next thing to try is a pair-specific linear trend or a synthetic-control style comparison, decided before
+  looking at the coefficients.
+- Vineyard hop limit (P5-f): keep 2?
 - Prison-county reading of small peaks: unverified, parked for a later review.
