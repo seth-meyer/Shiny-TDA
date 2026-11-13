@@ -42,7 +42,7 @@
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-13)
-- Union-find, merge trees, vineyards, Vineyard tab and Event Study tab are built and committed. 99 tests pass (2 GUDHI modules skip).
+- Union-find, merge trees, vineyards, Vineyard tab and Event Study tab are built and committed. 98 tests pass (2 GUDHI modules skip).
 - Event study, first complete run (DECISIONS P5-k..m): prominence shows no post-2020 effect and fails the pre-trend test;
   the movement is in f(peak) (post -0.08 to -0.17, but pre-trends fail on 2008-2011); f(col) is noise.
 - Seth has seen neither new tab on the Mac yet.
