@@ -224,3 +224,24 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
   the spike report, because there the col itself changed; here it is held fixed. Peak–col graph distance: 11 of 32 EHE pairs
   are adjacent; DC–Jeff Davis is 52 steps, Orleans–Louisa 30, San Francisco–Armstrong 17.
 - **P5-e R sketch** `r/event_study_fixed_pairs.R` written, not run.
+
+## 2026-11-13 — Phase 6 core slice (Claude; flag any you disagree with)
+
+- **P6-a Maps are WebGL maps on a blank background** (`go.Choroplethmap`, `layout.map.style = "white-bg"`), not Plotly's SVG `geo`
+  subplot. *Reason:* a `geo` subplot downloads its base layer from `cdn.plot.ly` at draw time and draws nothing when that fails
+  (seen in testing), so the app would have needed the network; and 3,101 SVG polygons pan and zoom poorly, which matters
+  because selecting a peak means clicking a small county. *Accepted:* the projection is web-Mercator rather than Albers (areas
+  in the north look larger; nothing is computed from the display geometry), and map line traces have no dash style, so the
+  dashed col outline is built by cutting the outline into pieces (`plots.dashed_xy`).
+- **P6-b One base map per tab and geography; everything else is a restyle** of the live `FigureWidget` (`modules/_map.py`).
+  The GeoJSON is sent once per tab; a year change sends z, tooltips and colour settings only.
+- **P6-c Selection is one `reactive.value` per tab** (`class_id` on Map ↔ Diagram, basin peak FIPS on Basins), written by the
+  diagram, the map (county fill or peak marker) and the table, read by all three. It survives a year change, so a peak can be
+  followed across years; it is cleared when the geography changes.
+- **P6-d Centering uses the diagram's own median** (the year's median of f over the geography's counties, buffer excluded), so
+  the map's zero and the diagram's zero are the same number. For `state:06` this differs from the median over all 75 vertices.
+- **P6-e H1 selection** outlines the edge that creates the loop (solid) and the triangle that fills it (dashed). County clicks
+  select H0 peaks only.
+- **P6-f County names carry the state** ("Lincoln County, TN") in the app only; stored tables are unchanged.
+- **P6-g Basins tab is independent of the sidebar's window/year** (it has its own snapshot selector) and uses the sidebar's
+  geography, smoothing, peak rule and EHE overlay. The peak rule blanks hidden basins; it never reassigns their counties.

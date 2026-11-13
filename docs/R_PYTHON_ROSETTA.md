@@ -75,3 +75,23 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Property-based tests | `hedgehog` / `quickcheck` | `hypothesis` (`@given(...)`) |
 | Skip a test if a package is missing | `testthat::skip_if_not_installed("pkg")` | `pytest.importorskip("pkg")` |
 | Expect an error | `testthat::expect_error()` | `with pytest.raises(ValueError):` |
+
+## Added in Phase 6 (Shiny app)
+
+| Task | R | Python |
+|---|---|---|
+| Shiny module | `fooUI <- function(id) { ns <- NS(id); ... }` + `fooServer <- function(id) moduleServer(id, function(input, output, session) {...})` | `@module.ui def panel_ui(): ...` + `@module.server def panel_server(input, output, session, ctx): ...`; call `panel_ui("md")`, `panel_server("md", ctx=ctx)` |
+| Shared selection | `sel <- reactiveVal(NULL); sel("H0:06075"); sel()` | `sel = reactive.value(None); sel.set("H0:06075"); sel()` |
+| Derived reactive | `x <- reactive({ ... })` | `@reactive.calc def x(): ...` |
+| Side effect | `observe({ ... })` / `observeEvent(input$go, { ... })` | `@reactive.effect def _(): ...` / add `@reactive.event(input.go)` |
+| Read without depending | `isolate(input$x)` | `with reactive.isolate(): input.x()` |
+| Stop quietly | `req(x)` | `req(x)` |
+| Update an input | `updateSelectInput(session, "window", choices = ch, selected = s)` | `ui.update_select("window", choices=ch, selected=s)` |
+| Plotly output | `plotlyOutput("map")` + `renderPlotly({ p })` | `output_widget("map")` + `@render_widget def map(): return go.FigureWidget(fig)` |
+| Change a drawn plot in place | `plotlyProxy("map", session) |> plotlyProxyInvoke("restyle", list(z = list(z)), list(0))` | `w = map.widget; with w.batch_update(): w.data[0].update(z=z)` |
+| Plot click | `event_data("plotly_click", source = "map")$pointNumber + 1` | `w.data[0].on_click(lambda trace, points, state: points.point_inds[0])` (0-based) |
+| Data table with row selection | `DT::datatable(df, selection = "single")`; `input$tbl_rows_selected` | `render.DataGrid(df, selection_mode="row")`; `tbl.cell_selection()["rows"]` (0-based) |
+| Tile-free choropleth | `plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))` | `go.Choroplethmap(geojson=gj, locations=fips, z=z, featureidkey="properties.fips")`, `layout.map.style = "white-bg"` |
+| Dissolve polygons to an outline | `sf::st_union(x) |> sf::st_boundary()` | `shapely.ops.unary_union(polys).exterior` |
+| Memoised reader | `memoise::memoise(function(geo, w) arrow::read_parquet(...))` | a dict cache keyed by the arguments (`Store._memo`) |
+| Run the app | `shiny::runApp("app")` | `uv run shiny run app/app.py` (add `--reload` while editing) |

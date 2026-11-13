@@ -32,7 +32,9 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
 - Deleting files in the mount needs explicit permission; git needs it for its lock files.
 - **GUDHI has no Linux-aarch64 wheel**, so it cannot be installed in the VM shell. Run GUDHI steps in Claude's cloud workspace
-  (x86-64) on staged copies, or on the Mac. `complexes.betti_numbers` is a GUDHI-free check. Run CLI as `cd src && python -m tda_panel.cli ...`.
+  (x86-64) on staged copies, or on the Mac.
+- **Claude can see the app**: the cloud workspace has Chrome. Stage `app src config tests Data/derived Data/reference/ehe_phase1.csv`
+  as one tarball, `shiny run` there, drive it with Playwright (`executable_path="/usr/bin/google-chrome"`, `--no-proxy-server`). `complexes.betti_numbers` is a GUDHI-free check. Run CLI as `cd src && python -m tda_panel.cli ...`.
 
 ## 4. Settled decisions (docs/DECISIONS.md has reasons; never contradict silently)
 - D1 Shiny for Python (Core API + modules).  D2 R smooth/econometrics ↔ Python topology/UI via parquet.
@@ -50,6 +52,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   the spike report (lower/upper-bound impact analysis) and the app (map layer, transitions, tooltips).
 - Phase 2 (P2-*): EB posterior with interval-censored cells, exact for pooled windows; prior by censored ML; trailing windows
   labelled by last year; files `Data/derived/smoothed/smoothed_<method>_w<w>_<geo>.parquet`; Census base = Vintage 2020 (G0-4b).
+- Phase 6 (P6-*): tile-free WebGL maps in web-Mercator (`Choroplethmap`, `white-bg`); one base map per tab, restyled in place;
+  one `reactive.value` selection per tab; centering by the diagram's median (buffer excluded).
 - Gate 4 (G4-*): small-county rules are display toggles (pop ≥ 20k / ≥ 50k / expected ≥ 5), z is a tooltip only; basins are
   watershed snapshots for 2012–14, 2016–17, 2018–19, 2022–24 (descriptive); fixed-pair design kept unrestricted, with the
   accepted trade-offs and required mitigations listed in G4-c.
@@ -76,13 +80,13 @@ Data/{reference,interim,derived/...}
 src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
                       filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
 r/                    smooth_bym2.R  event_study_fixed_pairs.R
-app/                  app.py state.py plots.py modules/{data_noise,map_diagram,merge_tree,vineyard,distances,event_study,methods}.py
+app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,placeholders}.py
 scripts/inventory_atlasplus.py   reports/   tests/
 docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGRESS R_PYTHON_ROSETTA
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics · 6 Shiny app · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a done) · 6 Shiny app (core slice done; awaiting Seth's click-through) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines

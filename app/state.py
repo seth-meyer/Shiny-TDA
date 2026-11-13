@@ -1,0 +1,323 @@
+"""Derived artifacts, loaded once and cached. The app computes nothing heavy: every table here is a
+filter / join of a parquet file under Data/derived/ (ground rule 6). No GUDHI import anywhere in app/.
+
+# R: think of `Store` as a list of memoised readers -- memoise::memoise(function(geo, sid, w) arrow::read_parquet(...)).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from tda_panel import config as cfg_mod
+from tda_panel import ehe as ehe_mod
+
+STATUSES = ["positive", "zero", "suppressed", "not_available"]
+PEAK_RULES = {"none": "none", "pop13_ge_20000": "peak 13+ pop ≥ 20,000", "pop13_ge_50000": "peak 13+ pop ≥ 50,000",
+              "expected_ge_5": "peak expected count ≥ 5"}
+SMOOTH_LABELS = {"eb_global": "EB, global prior", "eb_local": "EB, local prior", "bym2": "BYM2 (Stan, 3 windows, robustness only)"}
+INDICATOR_LABELS = {"hiv_diagnoses": "HIV diagnoses", "hiv_prevalence": "HIV prevalence"}
+# State FIPS -> USPS abbreviation (ANSI standard codes), for display names only: "Lincoln County" occurs in 23 states.
+USPS = dict(zip("01 02 04 05 06 08 09 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 "
+                "44 45 46 47 48 49 50 51 53 54 55 56 72".split(),
+                "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
+                "RI SC SD TN TX UT VT VA WA WV WI WY PR".split()))
+
+
+def tag(geo_id: str) -> str:
+    return geo_id.replace(":", "_")
+
+
+def window_label(window: int, year: int) -> str:
+    """Trailing windows are labelled by their last year (P2-e)."""
+    return str(year) if window == 1 else f"{year - window + 1}–{year}"
+
+
+def rule_mask(df: pd.DataFrame, rule: str, pop_col: str = "peak_pop13", exp_col: str = "peak_expected") -> pd.Series:
+    """G4-a display toggles. A rule hides rows; it never changes the complex or the stored diagram.
+    # R: dplyr::filter(df, peak_pop13 >= 20000) etc., returned as a logical vector instead."""
+    if rule == "none":
+        return pd.Series(True, index=df.index)
+    if rule == "pop13_ge_20000":
+        return df[pop_col] >= 20_000
+    if rule == "pop13_ge_50000":
+        return df[pop_col] >= 50_000
+    if rule == "expected_ge_5":
+        return df[exp_col] >= 5
+    raise ValueError(rule)
+
+
+def filter_classes(classes: pd.DataFrame, rule: str = "none", min_persistence: float = 0.0) -> pd.DataFrame:
+    """Peak rule (H0 only: an H1 class has no peak) and persistence threshold. Essential classes (persistence = inf) always pass
+    the threshold."""
+    keep = classes.persistence >= min_persistence
+    h0 = classes.dim == 0
+    keep &= ~h0 | rule_mask(classes, rule)
+    out = classes[keep].copy()
+    out["rank"] = (-out.persistence).rank(method="first").astype(int)
+    return out.sort_values("rank").reset_index(drop=True)
+
+
+def class_at_peak(classes: pd.DataFrame | None, fips: str) -> str | None:
+    """class_id of the H0 class whose peak is this county, among the classes on display; None if the county is not a peak."""
+    if classes is None or classes.empty:
+        return None
+    hit = classes.class_id[(classes.dim == 0) & (classes.peak_fips == fips)]
+    return None if hit.empty else str(hit.iloc[0])
+
+
+def highlight_fips(row) -> tuple[list[str], list[str]]:
+    """(solid, dashed) counties to outline for a selected class.
+    H0: solid = peak, dashed = col (lower-f endpoint of the death edge; none for the essential class).
+    H1: solid = the edge that creates the loop (birth simplex), dashed = the triangle that fills it (death simplex)."""
+    if int(row.dim) == 0:
+        return [row.peak_fips], ([] if row.essential or pd.isna(row.col_fips) else [row.col_fips])
+    return list(row.birth_simplex), list(row.death_simplex)
+
+
+def class_table(classes: pd.DataFrame) -> pd.DataFrame:
+    """Prominence table, one row per class in the same order as `classes` (so a row number is a position in `classes`).
+    # R: dplyr::transmute(classes, `#` = rank, Peak = peak, Prominence = round(persistence, 3), ...)"""
+    c = classes
+    h0 = bool((c.dim == 0).all())
+    return pd.DataFrame({
+        "#": c["rank"].to_numpy(),
+        "Peak" if h0 else "Born at": c.peak.to_numpy(),
+        "Prominence": np.where(c.essential, "∞", c.persistence.round(3).astype(str)),
+        "z": np.where(c.essential | c.z.isna(), "—", c.z.round(1).astype(str)),
+        "Birth f": c.birth.round(3).to_numpy(),
+        "Rate /100k": c.peak_rate_per100k.round(1).to_numpy(),
+        "Peak status": c.peak_status.astype(str).to_numpy(),
+        "Col" if h0 else "Dies at": c.col.fillna("—").to_numpy(),
+        "Col status": c.col_status.astype("object").where(c.col_status.notna(), "—").astype(str).to_numpy(),
+        "13+ pop": c.peak_pop13.round().astype("Int64").to_numpy(),
+        "Expected": c.peak_expected.round(1).to_numpy(),
+        "EHE": np.where(c.ehe_county, "county", np.where(c.ehe_rural_state, "rural state", "")),
+    })
+
+
+def basin_view(table: pd.DataFrame, rule: str = "none") -> pd.DataFrame:
+    """Basins whose peak passes the display rule (G4-a), largest 13+ population first."""
+    return table[rule_mask(table, rule).to_numpy()].sort_values("pop13", ascending=False).reset_index(drop=True)
+
+
+def basin_table(t: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({
+        "Basin peak": t.peak_name.to_numpy(), "Counties": t.counties.to_numpy(), "13+ pop": t.pop13.round().astype("Int64").to_numpy(),
+        "% pop in EHE counties": (100 * t.share_pop_ehe_county).round(1).to_numpy(),
+        "% pop in any EHE area": (100 * t.share_pop_ehe_any).round(1).to_numpy(),
+        "Peak f": t.peak_f.round(3).to_numpy(),
+        "Prominence": np.where(t.essential, "∞", t.prominence.round(3).astype(str)),
+        "Peak status": t.peak_status.astype(str).to_numpy(), "Peak 13+ pop": t.peak_pop13.round().astype("Int64").to_numpy(),
+        "Peak expected": t.peak_expected.round(1).to_numpy(), "Suppressed counties": t.suppressed_counties.to_numpy(),
+    })
+
+
+@dataclass
+class Geo:
+    geo_id: str
+    verts: pd.DataFrame            # vertex order, with EHE flags
+    geojson: dict                  # display polygons, feature id = fips
+    fips: list[str]                # vertex order
+    names: dict[str, str]          # fips -> "Lincoln County, TN"
+    lonlat: dict[str, tuple[float, float]]   # fips -> interior point, for peak markers
+    rings: dict[str, list[tuple[list[float], list[float]]]]   # fips -> exterior rings (lon, lat), for outlines
+    edges: np.ndarray              # (m, 2) vertex indices
+
+
+def _rings(geojson: dict) -> dict:
+    out = {}
+    for ft in geojson["features"]:
+        g = ft["geometry"]
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        out[ft["properties"]["fips"]] = [([p[0] for p in poly[0]], [p[1] for p in poly[0]]) for poly in polys]
+    return out
+
+
+class Store:
+    def __init__(self, cfg: cfg_mod.Config | None = None):
+        self.cfg = cfg or cfg_mod.load()
+        self.derived: Path = self.cfg.data / "derived"
+        self.ehe = ehe_mod.load_ehe(self.cfg.ref / "ehe_phase1.csv")
+        self.geo_ids = [g for g in self.cfg["geographies"] if isinstance(self.cfg["geographies"][g], dict)
+                        and (self.derived / "geo" / tag(g) / "vertices.parquet").exists()]
+        self.snapshots = [tuple(s) for s in self.cfg["basins"]["snapshots"]]          # (window, last year)
+        self.covid_years = set(self.cfg["years"]["covid_regime"])
+        self._c: dict = {}
+
+    def _memo(self, key, fn):
+        if key not in self._c:
+            self._c[key] = fn()
+        return self._c[key]
+
+    # ---- geography -------------------------------------------------------------------------------------------------
+    def geo(self, geo_id: str) -> Geo:
+        def load():
+            d = self.derived / "geo" / tag(geo_id)
+            verts = ehe_mod.add_flags(pd.read_parquet(d / "vertices.parquet").sort_values("vertex_index").reset_index(drop=True), self.ehe)
+            gj = json.loads((d / "display.geojson").read_text())
+            for ft in gj["features"]:
+                ft["id"] = ft["properties"]["fips"]
+            edges = pd.read_parquet(d / "edges.parquet")[["i", "j"]].to_numpy()
+            verts["name"] = [n if sv else f"{n}, {USPS.get(st, st)}" for n, st, sv in zip(verts.name, verts.state_fips, verts.is_supervertex)]
+            return Geo(geo_id, verts, gj, verts.fips.tolist(), dict(zip(verts.fips, verts.name)),
+                       {f: (float(x), float(y)) for f, x, y in zip(verts.fips, verts.lon, verts.lat)}, _rings(gj), edges)
+        return self._memo(("geo", geo_id), load)
+
+    # ---- smoothed surfaces -----------------------------------------------------------------------------------------
+    def _smoothed(self, geo_id: str, sid: str, window: int) -> pd.DataFrame | None:
+        def load():
+            f = self.derived / "smoothed" / f"smoothed_{sid}_w{window}_{tag(geo_id)}.parquet"
+            return pd.read_parquet(f) if f.exists() else None
+        return self._memo(("sm", geo_id, sid, window), load)
+
+    def options(self, geo_id: str) -> dict[str, dict[int, dict[str, list[int]]]]:
+        """{smoothing: {window: {indicator: [years]}}} for what is actually on disk."""
+        def load():
+            out: dict = {}
+            for f in sorted((self.derived / "smoothed").glob(f"smoothed_*_{tag(geo_id)}.parquet")):
+                sid, w = f.stem[len("smoothed_"):-len(tag(geo_id)) - 1].rsplit("_w", 1)
+                yi = pd.read_parquet(f, columns=["indicator", "year"]).drop_duplicates()
+                out.setdefault(sid, {})[int(w)] = {k: sorted(int(y) for y in v) for k, v in yi.groupby("indicator").year}
+            return out
+        return self._memo(("opt", geo_id), load)
+
+    def surface(self, geo_id: str, sid: str, window: int, year: int, indicator: str) -> pd.DataFrame | None:
+        """One row per vertex, in vertex order, or None when that surface was never computed."""
+        def load():
+            s = self._smoothed(geo_id, sid, window)
+            if s is None:
+                return None
+            g = self.geo(geo_id)
+            x = s[(s.indicator == indicator) & (s.year == year)].sort_values("vertex_index").reset_index(drop=True)
+            if len(x) != len(g.verts):
+                return None
+            assert (x.fips.to_numpy() == g.verts.fips.to_numpy()).all()
+            out = x[["vertex_index", "fips", "f", "theta_hat", "cases_lo", "cases_hi", "censored", "imputed", "obs_status",
+                     "expected_count", "sd_log_delta", "is_buffer", "is_supervertex"]].copy()
+            out["name"] = g.verts.name.to_numpy()
+            out["rate_per100k"] = x.theta_hat * 1e5
+            out["pop13"] = x["pop"] / window                                   # average annual 13+ population over the window
+            out["sd_f"] = x.f_sd if "f_sd" in x else x.theta_sd / x.theta_hat  # BYM2: posterior sd of f; EB: delta method
+            out["ehe_county"], out["ehe_rural_state"] = g.verts.ehe_county.to_numpy(), g.verts.ehe_rural_state.to_numpy()
+            return out
+        return self._memo(("surf", geo_id, sid, window, year, indicator), load)
+
+    # ---- persistence classes ---------------------------------------------------------------------------------------
+    def _diagrams(self, geo_id: str, sid: str, window: int) -> pd.DataFrame | None:
+        def load():
+            f = self.derived / "diagrams" / f"diagrams_{tag(geo_id)}_{sid}_w{window}.parquet"
+            return pd.read_parquet(f) if f.exists() else None
+        return self._memo(("dg", geo_id, sid, window), load)
+
+    def classes(self, geo_id: str, sid: str, window: int, year: int, indicator: str, dim: int) -> pd.DataFrame | None:
+        """Stored classes of one diagram, joined to what is needed to judge them. Storage is superlevel:
+        birth >= death, persistence = birth - death >= 0 (CLAUDE.md section 5); no sign is touched here.
+        None when no diagram is stored (BYM2 surfaces have none)."""
+        def load():
+            d, surf = self._diagrams(geo_id, sid, window), self.surface(geo_id, sid, window, year, indicator)
+            if d is None or surf is None:
+                return None
+            g = self.geo(geo_id)
+            h = d[(d.year == year) & (d.indicator == indicator) & (d.dim == dim) & ~d.zero_persistence & ~d.birth_is_buffer].copy()
+            s = surf.set_index("fips")
+            h["peak_fips"], h["col_fips"] = h.birth_fips, h.death_fips
+            h["peak"], h["col"] = h.peak_fips.map(g.names), h.col_fips.map(g.names)
+            h["birth_c"], h["death_c"] = h.birth - h.f_median, h.death - h.f_median     # year-centered values (D6)
+            h["peak_rate_per100k"] = np.exp(h.birth)
+            h["peak_pop13"], h["peak_expected"] = h.peak_fips.map(s.pop13), h.peak_fips.map(s.expected_count)
+            h["peak_cases_lo"], h["peak_cases_hi"] = h.peak_fips.map(s.cases_lo), h.peak_fips.map(s.cases_hi)
+            h["peak_status"], h["col_status"] = h.birth_status, h.death_status
+            if dim == 0:   # z = prominence / posterior sd of f(peak) - f(col), treating the two as independent (as in spike.h0_table)
+                h["z"] = h.persistence / np.sqrt(h.peak_fips.map(s.sd_f) ** 2 + h.col_fips.map(s.sd_f).fillna(0) ** 2)
+            else:
+                h["z"] = np.nan
+            h["ehe_county"] = h.peak_fips.map(s.ehe_county).astype(bool)
+            h["ehe_rural_state"] = h.peak_fips.map(s.ehe_rural_state).astype(bool)
+            assert (h.persistence >= 0).all()
+            cols = ["class_id", "dim", "birth", "death", "persistence", "essential", "f_median", "birth_c", "death_c", "peak_fips", "peak",
+                    "col_fips", "col", "birth_simplex", "death_simplex", "peak_rate_per100k", "peak_pop13", "peak_expected",
+                    "peak_cases_lo", "peak_cases_hi", "peak_status", "col_status", "z", "ehe_county", "ehe_rural_state"]
+            return h[cols].reset_index(drop=True)
+        return self._memo(("cls", geo_id, sid, window, year, indicator, dim), load)
+
+    def f_median(self, geo_id: str, sid: str, window: int, year: int, indicator: str) -> float:
+        """The year's median of f over the geography's own counties (buffer excluded): the value the stored diagrams are
+        centered by (`f_median` in the diagram table), so the map and the diagram share one zero."""
+        s = self.surface(geo_id, sid, window, year, indicator)
+        return float(s.f[~s.is_buffer.to_numpy(dtype=bool)].median())
+
+    # ---- basins (G4-b snapshots) -----------------------------------------------------------------------------------
+    def basins(self, geo_id: str, sid: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+        def load():
+            d = self.derived / "basins"
+            fa, ft = d / f"basin_assignment_{tag(geo_id)}_{sid}.parquet", d / f"basin_table_{tag(geo_id)}_{sid}.parquet"
+            return (pd.read_parquet(fa), pd.read_parquet(ft)) if fa.exists() and ft.exists() else None
+        return self._memo(("bas", geo_id, sid), load)
+
+    def basin_snapshot(self, geo_id: str, sid: str, window: int, year: int) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+        """(assignment in vertex order with a map colour index, basin table) for one snapshot."""
+        def load():
+            b = self.basins(geo_id, sid)
+            if b is None:
+                return None
+            a, t = (x[(x.window == window) & (x.year == year)] for x in b)
+            if a.empty:
+                return None
+            g = self.geo(geo_id)
+            a = a.sort_values("vertex_index").reset_index(drop=True)
+            a["name"] = g.verts.name.to_numpy()
+            t = t.sort_values("pop13", ascending=False).reset_index(drop=True)
+            t["peak_name"] = t.basin_peak_fips.map(g.names)
+            a["colour"] = a.basin_peak_fips.map(map_colouring(a.basin_peak_fips.to_numpy(), g.edges))
+            return a, t
+        return self._memo(("snap", geo_id, sid, window, year), load)
+
+    # ---- noise -----------------------------------------------------------------------------------------------------
+    def noise_by_year(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:
+        """Per-year counts of units by observation status and the small-count summary; buffer units excluded."""
+        def load():
+            s = self._smoothed(geo_id, sid, window)
+            if s is None:
+                return None
+            s = s[(s.indicator == indicator) & ~s.is_buffer]
+            n = s.groupby(["year", "obs_status"]).size().unstack(fill_value=0).reindex(columns=STATUSES, fill_value=0)
+            q = s.groupby("year").agg(units=("fips", "size"), expected_lt5=("expected_count", lambda v: int((v < 5).sum())),
+                                      median_expected=("expected_count", "median"), median_sd_log=("sd_log_delta", "median"),
+                                      imputed=("imputed", "sum"))
+            return q.join(n).reset_index()
+        return self._memo(("noise", geo_id, sid, window, indicator), load)
+
+
+def map_colouring(labels: np.ndarray, edges: np.ndarray, k: int = 8) -> dict:
+    """Greedy colouring of the basin adjacency graph so neighbouring basins get different colour indices (0..k-1).
+    The colours carry no meaning; they only separate neighbours."""
+    adj: dict = {}
+    for i, j in edges:
+        a, b = labels[i], labels[j]
+        if a != b:
+            adj.setdefault(a, set()).add(b)
+            adj.setdefault(b, set()).add(a)
+    col: dict = {}
+    for b in sorted(set(labels), key=lambda x: (-len(adj.get(x, ())), x)):
+        used = {col[n] for n in adj.get(b, ()) if n in col}
+        free = [c for c in range(k) if c not in used]
+        col[b] = free[0] if free else len(used) % k
+    return col
+
+
+def ehe_outlines(store: Store, geo_id: str) -> tuple[tuple[list, list], tuple[list, list]]:
+    """((lon, lat) outlines of EHE counties, (lon, lat) outer boundaries of the EHE rural states' counties in this geography)."""
+    def load():
+        from plots import outline_xy, union_outline
+        g = store.geo(geo_id)
+        v = g.verts
+        rural: tuple[list, list] = ([], [])
+        for _, grp in v[v.ehe_rural_state].groupby("state_fips"):
+            lon, lat = union_outline(g.rings, grp.fips.tolist())
+            rural = (rural[0] + lon, rural[1] + lat)
+        return outline_xy(g.rings, v.fips[v.ehe_county].tolist()), rural
+    return store._memo(("ehe_xy", geo_id), load)

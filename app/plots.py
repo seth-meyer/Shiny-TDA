@@ -1,0 +1,327 @@
+"""Pure Plotly builders: data in, figure (or a dict of trace properties) out. No Shiny, no file reads, no state.
+
+The maps are built once per geography (`base_map`); everything that changes with the year is a *restyle payload*
+(`surface_payload`, `status_payload`, `basin_payload`) applied to trace 0, so the 2 MB GeoJSON is sent to the browser once.
+
+# R: the same split as plotly::plot_ly() once + plotlyProxy() |> plotlyProxyInvoke("restyle", ...) afterwards.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+
+# Trace positions in a base map.
+T_FILL, T_RURAL, T_EHE, T_SOLID, T_DASH, T_POINTS = range(6)
+
+INK, MUTED, GRID, SURFACE = "#0b0b0b", "#898781", "#e1e0d9", "#fcfcfb"
+SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]          # one hue, light -> dark
+DIV = ["#0d366b", "#256abf", "#6da7ec", "#f0efec", "#f0a585", "#d95926", "#8f3310"]          # below median <- neutral -> above
+STATUS_ORDER = ["positive", "zero", "suppressed", "not_available"]
+STATUS_COLOR = {"positive": "#2a78d6", "zero": "#eda100", "suppressed": "#e87ba4", "not_available": "#c3c2b7"}
+STATUS_LABEL = {"positive": "positive (published)", "zero": "zero", "suppressed": "suppressed (1–4)", "not_available": "not available"}
+BASIN_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+C_OTHER, C_EHE, C_SELECT = "#2a78d6", "#eb6834", "#e34948"
+
+
+def _scale(colors: list[str]) -> list[list]:
+    return [[i / (len(colors) - 1), c] for i, c in enumerate(colors)]
+
+
+def _discrete_scale(colors: list[str]) -> list[list]:
+    """Step colour scale for integer codes 0..k-1 (use with zmin = -0.5, zmax = k - 0.5)."""
+    k, out = len(colors), []
+    for i, c in enumerate(colors):
+        out += [[i / k, c], [(i + 1) / k, c]]
+    return out
+
+
+def outline_xy(rings: dict, fips: list[str]) -> tuple[list, list]:
+    """Polygon outlines of the given counties as one polyline with None breaks.
+    # R: sf::st_boundary(counties[counties$fips %in% fips, ]) drawn with add_sf()/geom_sf(fill = NA)."""
+    lon, lat = [], []
+    for f in fips:
+        for x, y in rings.get(f, []):
+            lon += list(x) + [None]
+            lat += list(y) + [None]
+    return lon, lat
+
+
+def union_outline(rings: dict, fips: list[str]) -> tuple[list, list]:
+    """Outer boundary of the union of the given counties (a basin, a state) as one polyline with None breaks.
+    # R: sf::st_union(counties[counties$fips %in% fips, ]) |> sf::st_boundary()"""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+
+    polys = [Polygon(list(zip(x, y))).buffer(0) for f in fips for x, y in rings.get(f, [])]
+    if not polys:
+        return [], []
+    u = unary_union(polys)
+    lon, lat = [], []
+    for g in ([u] if u.geom_type == "Polygon" else list(u.geoms)):
+        xs, ys = g.exterior.xy
+        lon += list(xs) + [None]
+        lat += list(ys) + [None]
+    return lon, lat
+
+
+def _fmt_cases(lo, hi) -> np.ndarray:
+    lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+    return np.where(lo == hi, np.char.mod("%d", lo), np.char.add(np.char.add(np.char.mod("%d", lo), "–"), np.char.mod("%d", hi)))
+
+
+def _flags(df: pd.DataFrame) -> np.ndarray:
+    """Tooltip flags required by the build prompt: status, imputed, suppressed (interval-censored), buffer, supervertex, EHE."""
+    out = np.char.add("status: ", df.obs_status.astype(str).to_numpy())
+    for col, label in (("censored", "interval-censored 1–4 cells"), ("imputed", "imputed"), ("is_buffer", "out-of-state buffer"),
+                       ("is_supervertex", "supervertex"), ("ehe_county", "EHE county"), ("ehe_rural_state", "EHE rural state")):
+        if col in df:
+            out = np.where(df[col].to_numpy(dtype=bool), np.char.add(out, f" · {label}"), out)
+    return out
+
+
+def _customdata(s: pd.DataFrame) -> list[list]:
+    return np.column_stack([np.round(s.f, 3), np.round(s.rate_per100k, 1), _fmt_cases(s.cases_lo, s.cases_hi), np.round(s.pop13).astype(int),
+                            np.round(s.expected_count, 1), np.round(s.sd_f, 2), _flags(s)]).tolist()
+
+
+HOVER_SURFACE = ("<b>%{hovertext}</b><br>f = log rate per 100k: %{customdata[0]}<br>smoothed rate: %{customdata[1]} per 100k"
+                 "<br>cases in window: %{customdata[2]}<br>13+ population: %{customdata[3]:,}<br>expected count: %{customdata[4]}"
+                 "<br>sd of f: %{customdata[5]}<br>%{customdata[6]}<extra></extra>")
+
+
+def dashed_xy(xy: tuple[list, list], dashes_per_ring: int = 28) -> tuple[list, list]:
+    """Cut each ring of a None-separated polyline into alternating drawn / skipped pieces of equal length.
+    Needed because map (WebGL) line traces have no dash style; the pieces are interpolated along the ring.
+    # R: sf::st_line_sample() at even spacing, then keep every other segment; ggplot would just use linetype = "dashed"."""
+    lon, lat = [], []
+    xs, ys = np.asarray([np.nan if v is None else v for v in xy[0]], dtype=float), np.asarray([np.nan if v is None else v for v in xy[1]], dtype=float)
+    brk = np.flatnonzero(np.isnan(xs))
+    for i0, i1 in zip(np.r_[0, brk + 1], np.r_[brk, len(xs)]):
+        x, y = xs[i0:i1], ys[i0:i1]
+        if len(x) < 2:
+            continue
+        d = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+        if d[-1] <= 0:
+            continue
+        cuts = np.linspace(0, d[-1], 2 * dashes_per_ring + 1)
+        for k in range(0, 2 * dashes_per_ring, 2):                      # even pieces are drawn, odd pieces are gaps
+            inside = (d > cuts[k]) & (d < cuts[k + 1])
+            t = np.r_[cuts[k], d[inside], cuts[k + 1]]
+            lon += np.interp(t, d, x).tolist() + [None]
+            lat += np.interp(t, d, y).tolist() + [None]
+    return lon, lat
+
+
+def view_box(geojson: dict, width_px: int = 620, height_px: int = 520) -> dict:
+    """Center and zoom of a web-Mercator map that shows every feature. World width at zoom z is 512 * 2**z pixels."""
+    lon, lat = [], []
+    for ft in geojson["features"]:
+        g = ft["geometry"]
+        for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+            ring = np.asarray(poly[0], dtype=float)
+            lon += [ring[:, 0].min(), ring[:, 0].max()]
+            lat += [ring[:, 1].min(), ring[:, 1].max()]
+    x0, x1, y0, y1 = min(lon), max(lon), min(lat), max(lat)
+    merc = lambda p: np.degrees(np.log(np.tan(np.pi / 4 + np.radians(p) / 2)))      # Mercator y, in degrees of longitude
+    zoom = min(np.log2(width_px * 360 / (512 * (x1 - x0))), np.log2(height_px * 360 / (512 * (merc(y1) - merc(y0)))))
+    yc = np.degrees(2 * np.arctan(np.exp(np.radians((merc(y0) + merc(y1)) / 2))) - np.pi / 2)
+    return dict(center=dict(lon=float((x0 + x1) / 2), lat=float(yc)), zoom=float(zoom) - 0.05)
+
+
+def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, list] = ([], []), rural_xy: tuple[list, list] = ([], []),
+             height: int = 560, points_name: str = "peaks", width_px: int = 620) -> go.Figure:
+    """Six traces, in the order T_FILL..T_POINTS. Only trace 0 holds the GeoJSON; the others are outlines / markers.
+    `ehe_xy`, `rural_xy`: (lon, lat) polylines from `outline_xy` / `union_outline`.
+    Drawn as a WebGL map on a blank background (style "white-bg"): no tiles and no base-layer download, so the app needs no
+    network, and pan / zoom stay smooth with 3,101 polygons. The price is web-Mercator instead of Albers (DECISIONS P6-a).
+    # R: plotly::plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))"""
+    fig = go.Figure()
+    fig.add_trace(go.Choroplethmap(geojson=geojson, locations=fips, featureidkey="properties.fips", z=[0.0] * len(fips),
+                                   hovertext=[f"{names[f]} ({f})" for f in fips], marker_line_color="#ffffff", marker_line_width=0.3,
+                                   colorscale=_scale(SEQ), colorbar=dict(thickness=12, len=0.7, title=dict(text="f")), name="surface"))
+    lon, lat = rural_xy
+    fig.add_trace(go.Scattermap(lon=lon, lat=lat, mode="lines", line=dict(color=MUTED, width=0.8), hoverinfo="skip",
+                                name="EHE rural-state counties", visible=False))
+    lon, lat = ehe_xy
+    fig.add_trace(go.Scattermap(lon=lon, lat=lat, mode="lines", line=dict(color=INK, width=1.6), hoverinfo="skip",
+                                name="EHE counties", visible=False))
+    fig.add_trace(go.Scattermap(lon=[], lat=[], mode="lines", line=dict(color=C_SELECT, width=3.5), hoverinfo="skip", name="peak (solid)"))
+    fig.add_trace(go.Scattermap(lon=[], lat=[], mode="lines", line=dict(color=C_SELECT, width=3.5), hoverinfo="skip", name="col (dashed)"))
+    fig.add_trace(go.Scattermap(lon=[], lat=[], mode="markers", marker=dict(size=5, color=INK, opacity=0.75),
+                                hovertemplate="%{hovertext}<extra></extra>", name=points_name))
+    fig.update_layout(map=dict(style="white-bg", **view_box(geojson, width_px=width_px, height_px=height - 40)),
+                      margin=dict(l=0, r=0, t=0, b=0), height=height, paper_bgcolor=SURFACE, uirevision="keep",
+                      legend=dict(orientation="h", y=0, x=0, font=dict(color=INK), bgcolor="rgba(252,252,251,0.8)"), showlegend=True)
+    fig.data[T_FILL].showlegend = False
+    return fig
+
+
+def surface_payload(surface: pd.DataFrame, centered: bool, f_median: float | None = None) -> dict:
+    """Trace-0 properties for the f choropleth. Centered: z = f - median_v f, diverging scale symmetric about 0 (D6).
+    Uncentered: z = f, sequential scale."""
+    f = surface.f.to_numpy(dtype=float)
+    out = dict(customdata=_customdata(surface), hovertemplate=HOVER_SURFACE, marker_opacity=1.0, showscale=True)
+    if centered:
+        med = float(np.median(f)) if f_median is None else float(f_median)
+        z = f - med
+        lim = float(np.nanquantile(np.abs(z), 0.99)) or 1.0
+        out.update(z=z.tolist(), zmin=-lim, zmax=lim, colorscale=_scale(DIV),
+                   colorbar=dict(thickness=12, len=0.7, title=dict(text="f − median"), tickmode="auto", tickvals=None, ticktext=None))
+    else:
+        lo, hi = (float(q) for q in np.nanquantile(f, [0.01, 0.99]))
+        out.update(z=f.tolist(), zmin=lo, zmax=hi, colorscale=_scale(SEQ),
+                   colorbar=dict(thickness=12, len=0.7, title=dict(text="f = log rate"), tickmode="auto", tickvals=None, ticktext=None))
+    return out
+
+
+def blank_payload(n: int) -> dict:
+    """Trace-0 properties when no surface is stored for the current choice: every county left blank."""
+    return dict(z=[None] * n, customdata=[[""] * 7] * n, hovertemplate="<b>%{hovertext}</b><br>no surface stored<extra></extra>", showscale=False)
+
+
+def points_payload(fips: list[str], lonlat: dict, text: list[str], ids: list[str] | None = None) -> dict:
+    """Marker-trace properties: one marker per county in `fips` at its interior point; customdata carries an id to click on."""
+    return dict(lon=[lonlat[f][0] for f in fips], lat=[lonlat[f][1] for f in fips], hovertext=list(text),
+                customdata=list(fips if ids is None else ids))
+
+
+def status_payload(surface: pd.DataFrame) -> dict:
+    """Trace-0 properties for the observation-status layer (G0-8): integer codes with a step colour scale."""
+    code = surface.obs_status.astype(str).map({s: i for i, s in enumerate(STATUS_ORDER)})
+    k = len(STATUS_ORDER)
+    return dict(z=code.astype(float).tolist(), zmin=-0.5, zmax=k - 0.5, colorscale=_discrete_scale([STATUS_COLOR[s] for s in STATUS_ORDER]),
+                customdata=_customdata(surface), hovertemplate=HOVER_SURFACE, marker_opacity=1.0, showscale=True,
+                colorbar=dict(thickness=12, len=0.5, title=dict(text="status"), tickmode="array", tickvals=list(range(k)),
+                              ticktext=[STATUS_LABEL[s] for s in STATUS_ORDER]))
+
+
+def basin_payload(assign: pd.DataFrame, table: pd.DataFrame, color_by: str, shown: set[str] | None = None) -> dict:
+    """Trace-0 properties for a basin snapshot. `color_by`: 'basin' (neighbour-separating colours, no meaning),
+    'share_pop_ehe_any' / 'share_pop_ehe_county' (treated share of basin 13+ population), 'peak_f'.
+    Basins not in `shown` (peak-rule toggle) get z = NaN and are left blank."""
+    t = table.set_index("basin_peak_fips")
+    b = assign.basin_peak_fips
+    cd = np.column_stack([b.map(t.peak_name), b, b.map(t.counties), np.round(b.map(t.share_pop_ehe_county) * 100, 1),
+                          np.round(b.map(t.share_pop_ehe_any) * 100, 1), np.round(assign.f, 3), np.round(assign.f_gap_to_peak, 3),
+                          np.char.add("status: ", assign.obs_status.astype(str).to_numpy())]).tolist()
+    hover = ("<b>%{hovertext}</b><br>basin of %{customdata[0]} (%{customdata[1]}), %{customdata[2]} counties"
+             "<br>basin pop in EHE counties: %{customdata[3]}% · any EHE: %{customdata[4]}%"
+             "<br>f: %{customdata[5]} · gap to basin peak: %{customdata[6]}<br>%{customdata[7]}<extra></extra>")
+    out = dict(customdata=cd, hovertemplate=hover)
+    if color_by == "basin":
+        z = assign.colour.astype(float)
+        k = len(BASIN_COLORS)
+        out.update(zmin=-0.5, zmax=k - 0.5, colorscale=_discrete_scale(BASIN_COLORS), showscale=False, marker_opacity=0.6, colorbar=dict(thickness=12))
+    elif color_by in ("share_pop_ehe_any", "share_pop_ehe_county"):
+        z = b.map(t[color_by]).astype(float)
+        out.update(zmin=0.0, zmax=1.0, colorscale=_scale(SEQ), showscale=True, marker_opacity=1.0,
+                   colorbar=dict(thickness=12, len=0.7, title=dict(text="treated share"), tickmode="auto", tickvals=None, ticktext=None))
+    elif color_by == "peak_f":
+        z = b.map(t.peak_f).astype(float)
+        out.update(zmin=float(z.quantile(0.01)), zmax=float(z.quantile(0.99)), colorscale=_scale(SEQ), showscale=True, marker_opacity=1.0,
+                   colorbar=dict(thickness=12, len=0.7, title=dict(text="f at basin peak"), tickmode="auto", tickvals=None, ticktext=None))
+    else:
+        raise ValueError(color_by)
+    if shown is not None:
+        z = z.where(b.isin(shown))
+    out["z"] = [None if pd.isna(v) else float(v) for v in z]
+    return out
+
+
+# ---- persistence diagram -------------------------------------------------------------------------------------------
+def diagram_xy(classes: pd.DataFrame, mode: str, centered: bool) -> tuple[np.ndarray, np.ndarray, float]:
+    """Coordinates for the diagram and the y at which essential classes are drawn.
+    lifetime: x = birth (centered if asked), y = persistence >= 0; essential (persistence = inf) drawn on a line above the rest.
+    birth_death: x = birth, y = death <= birth (superlevel storage, so points lie BELOW the diagonal); essential (death = -inf)
+    drawn on a line below the rest."""
+    x = (classes.birth_c if centered else classes.birth).to_numpy(dtype=float)
+    fin = ~classes.essential.to_numpy(dtype=bool)
+    if mode == "lifetime":
+        y = classes.persistence.to_numpy(dtype=float).copy()
+        top = float(y[fin].max()) if fin.any() else 1.0
+        ess = top * 1.12 + 0.05
+    elif mode == "birth_death":
+        y = (classes.death_c if centered else classes.death).to_numpy(dtype=float).copy()
+        lo, hi = (float(y[fin].min()), float(x.max())) if fin.any() else (float(x.min()) - 1.0, float(x.max()))
+        ess = lo - 0.08 * (hi - lo) - 0.05
+    else:
+        raise ValueError(mode)
+    y[~fin] = ess
+    return x, y, ess
+
+
+def _diagram_hover(c: pd.DataFrame) -> list[str]:
+    out = []
+    for r in c.itertuples():
+        pers = "∞ (essential)" if r.essential else f"{r.persistence:.3f}"
+        z = "—" if r.essential or pd.isna(r.z) else f"{r.z:.1f}"
+        col = "—" if pd.isna(r.col) else f"{r.col} [{r.col_status}]"
+        head = f"<b>{r.peak}</b> ({r.peak_fips})" if r.dim == 0 else f"<b>H1 class</b> born at {r.peak}"
+        out.append(f"{head}<br>prominence: {pers} · z: {z}<br>birth f: {r.birth:.3f} ({r.peak_rate_per100k:.1f} per 100k) [{r.peak_status}]"
+                   f"<br>col: {col}<br>peak 13+ pop: {r.peak_pop13:,.0f} · expected: {r.peak_expected:.1f}"
+                   + ("<br>EHE county" if r.ehe_county else "") + ("<br>EHE rural state" if r.ehe_rural_state else ""))
+    return out
+
+
+def diagram_figure(classes: pd.DataFrame | None, mode: str = "lifetime", centered: bool = True, selected: str | None = None,
+                   message: str = "No diagram stored for this surface.", height: int = 560) -> go.Figure:
+    """Traces: 0 other classes, 1 classes whose peak is an EHE county, 2 the selected class (open ring). customdata = class_id."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=50, r=10, t=10, b=45), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE, uirevision="keep",
+                      legend=dict(orientation="h", y=-0.14, yanchor="top", x=0, font=dict(color=INK)),      # below the axis: clear of the modebar
+                      xaxis=dict(gridcolor=GRID, zeroline=False, linecolor="#c3c2b7"), yaxis=dict(gridcolor=GRID, zeroline=False, linecolor="#c3c2b7"))
+    if classes is None or classes.empty:
+        for name, color in (("other peaks", C_OTHER), ("EHE county peak", C_EHE), ("selected", INK)):
+            fig.add_trace(go.Scatter(x=[], y=[], mode="markers", name=name, marker=dict(color=color)))
+        fig.add_annotation(text=message if classes is None else "No classes pass the current filters.", showarrow=False,
+                           xref="paper", yref="paper", x=0.5, y=0.5, font=dict(color=MUTED))
+        return fig
+    x, y, ess = diagram_xy(classes, mode, centered)
+    hover = np.array(_diagram_hover(classes), dtype=object)
+    symbol = np.where(classes.essential, "triangle-up" if mode == "lifetime" else "triangle-down", "circle")
+    ehe = classes.ehe_county.to_numpy(dtype=bool)
+    for mask, name, color in ((~ehe, "other peaks", C_OTHER), (ehe, "EHE county peak", C_EHE)):
+        fig.add_trace(go.Scatter(x=x[mask], y=y[mask], mode="markers", name=name, customdata=classes.class_id.to_numpy()[mask],
+                                 hovertext=hover[mask], hovertemplate="%{hovertext}<extra></extra>",
+                                 marker=dict(size=9, color=color, symbol=symbol[mask], opacity=0.8, line=dict(color=SURFACE, width=1))))
+    sx, sy = selected_xy(classes, mode, centered, selected)
+    fig.add_trace(go.Scatter(x=sx, y=sy, mode="markers", name="selected", hoverinfo="skip",
+                             marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(color=INK, width=2.5))))
+    cx = "centered birth, f(peak) − median f" if centered else "birth, f(peak)"
+    if mode == "lifetime":
+        fig.update_xaxes(title_text=cx)
+        fig.update_yaxes(title_text="persistence = prominence (log points)", rangemode="tozero")
+    else:
+        lo, hi = float(min(x.min(), y.min())), float(max(x.max(), y.max()))
+        fig.add_shape(type="line", x0=lo, y0=lo, x1=hi, y1=hi, line=dict(color=MUTED, width=1, dash="dot"))
+        fig.update_xaxes(title_text=cx)
+        fig.update_yaxes(title_text="death, f(col)" + (" − median f" if centered else "") + "  (superlevel: below the diagonal)")
+    if classes.essential.any():
+        fig.add_hline(y=ess, line=dict(color=MUTED, width=1, dash="dot"), annotation_text="essential (∞)", annotation_font_color=MUTED,
+                      annotation_position="top left" if mode == "lifetime" else "bottom left")
+    return fig
+
+
+def selected_xy(classes: pd.DataFrame | None, mode: str, centered: bool, selected: str | None) -> tuple[list, list]:
+    if classes is None or classes.empty or selected is None or selected not in set(classes.class_id):
+        return [], []
+    x, y, _ = diagram_xy(classes, mode, centered)
+    i = int(np.flatnonzero(classes.class_id.to_numpy() == selected)[0])
+    return [float(x[i])], [float(y[i])]
+
+
+# ---- data & noise --------------------------------------------------------------------------------------------------
+def status_by_year(noise: pd.DataFrame, year: int | None = None, height: int = 300) -> go.Figure:
+    """Stacked bars: number of units in each observation status per year (one axis; the selected year is marked)."""
+    fig = go.Figure()
+    for s in STATUS_ORDER:
+        fig.add_trace(go.Bar(x=noise.year, y=noise[s], name=STATUS_LABEL[s], marker=dict(color=STATUS_COLOR[s], line=dict(color=SURFACE, width=1)),
+                             hovertemplate="%{x}: %{y:,} units<extra>" + STATUS_LABEL[s] + "</extra>"))
+    fig.update_layout(barmode="stack", height=height, margin=dict(l=50, r=10, t=10, b=40), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
+                      legend=dict(orientation="h", y=1.0, yanchor="bottom", x=0), bargap=0.15,
+                      xaxis=dict(title_text="year (last year of the window)", dtick=1, linecolor="#c3c2b7"),
+                      yaxis=dict(title_text="units", gridcolor=GRID))
+    if year is not None and year in set(noise.year):
+        fig.add_vline(x=year, line=dict(color=INK, width=1, dash="dot"))
+    return fig
