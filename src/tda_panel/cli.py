@@ -198,5 +198,28 @@ def pairs(bounds: bool = typer.Option(True, help="Also compute prominence with s
                    f"pairing holds in {a.pairing_holds.mean():.0%} of annual pair-years")
 
 
+@app.command("vineyards")
+def vineyards() -> None:
+    """Merge trees (union-find, checked against the stored diagrams) and vineyards for every geography, EB method and window."""
+    from . import vineyards as vy
+    cfg = config_mod.load()
+    dv, dm = cfg.data / "derived" / "vineyards", cfg.data / "derived" / "merge_trees"
+    dv.mkdir(parents=True, exist_ok=True)
+    dm.mkdir(parents=True, exist_ok=True)
+    tables = {}
+    for g in [k for k, v in cfg["geographies"].items() if isinstance(v, dict)]:
+        tag = g.replace(":", "_")
+        for sid in ("eb_global", "eb_local"):
+            for w in cfg["years"]["pooling_windows"]:
+                T = vy.merge_trees(cfg, g, sid, w)
+                T.to_parquet(dm / f"merge_trees_{tag}_{sid}_w{w}.parquet", index=False)
+                V = vy.vineyard(cfg, g, sid, w, T)
+                V.to_parquet(dv / f"vineyards_{tag}_{sid}_w{w}.parquet", index=False)
+                tables[(g, sid, w)] = V
+                typer.echo(f"{g} {sid} w{w}: {V.vine_id.nunique():,} vines, {len(V):,} rows, events {V.event.value_counts().to_dict()}")
+    cfg.path("reports", "vineyards.md").write_text(vy.report(cfg, tables), encoding="utf-8")
+    typer.echo("wrote reports/vineyards.md")
+
+
 if __name__ == "__main__":
     app()

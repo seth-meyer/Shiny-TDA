@@ -325,3 +325,84 @@ def status_by_year(noise: pd.DataFrame, year: int | None = None, height: int = 3
     if year is not None and year in set(noise.year):
         fig.add_vline(x=year, line=dict(color=INK, width=1, dash="dot"))
     return fig
+
+
+# ---- vineyard --------------------------------------------------------------------------------------------------------
+EVENT_STYLE = {"peak_shift": ("diamond", "#6250d6", "peak moved to a nearby county"), "col_switch": ("circle-open", INK, "col switched"),
+               "parent_switch": ("square-open", "#008300", "merges into a different peak"), "birth": ("triangle-up", "#1baf7a", "birth"),
+               "death": ("x", "#e34948", "death (year after the last)")}
+
+
+def vineyard_figure(v: pd.DataFrame | None, selected: str | None = None, year: int | None = None, covid_years=(), window: int = 1,
+                    message: str = "No vineyard is stored for this surface.", height: int = 560) -> go.Figure:
+    """Prominence against year for the given vines (rows of the `vineyards` table, already filtered to the vines to draw).
+    Traces: 0 other vines, 1 EHE-county-peak vines (lines with None breaks, customdata = vine_id), then one marker trace per
+    event type in EVENT_STYLE order, then the selected vine. Essential years (prominence = infinity) are drawn on a dotted line
+    above the rest; a death is marked at y = 0 in the year after the vine's last year."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=55, r=10, t=10, b=45), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE, uirevision="keep",
+                      legend=dict(orientation="h", y=-0.14, yanchor="top", x=0, font=dict(color=INK)), hovermode="closest",
+                      xaxis=dict(title_text="year (last year of the window)", dtick=1, gridcolor=GRID, zeroline=False, linecolor="#c3c2b7"),
+                      yaxis=dict(title_text="prominence (log points)", gridcolor=GRID, zeroline=False, linecolor="#c3c2b7", rangemode="tozero"))
+    names = ["other peaks", "EHE county peak"] + [EVENT_STYLE[e][2] for e in EVENT_STYLE] + ["selected vine"]
+    if v is None or v.empty:
+        for nme in names:
+            fig.add_trace(go.Scatter(x=[], y=[], name=nme, mode="markers"))
+        fig.add_annotation(text=message if v is None else "No vines pass the current filters.", showarrow=False, xref="paper", yref="paper",
+                           x=0.5, y=0.5, font=dict(color=MUTED))
+        return fig
+    v = v.sort_values(["vine_id", "year"]).reset_index(drop=True)
+    finite = v.present & ~v.essential
+    ess = (float(v.persistence[finite].max()) if finite.any() else 1.0) * 1.08 + 0.05
+    v["y"] = np.where(~v.present, 0.0, np.where(v.essential, ess, v.persistence.where(finite, 0.0)))
+    pers = np.where(~v.present, "—", np.where(v.essential, "∞ (essential)", v.persistence.round(3).astype(str)))
+    v["hover"] = ("<b>" + v.peak.fillna(v.class_id).astype(str) + "</b> · " + v.year.astype(str) + "<br>prominence: " + pers + "<br>col: "
+                  + v.col.fillna("—").astype(str) + " [" + v.col_status.fillna("—").astype(str) + "]<br>merges into: " + v.parent.fillna("—").astype(str)
+                  + "<br>event: " + v.event.astype(str))
+
+    def lines(d: pd.DataFrame):
+        xs, ys, cd, hv = [], [], [], []
+        for vid, g in d[d.present].groupby("vine_id", sort=False):
+            xs += g.year.tolist() + [None]
+            ys += g.y.tolist() + [None]
+            cd += [vid] * len(g) + [None]
+            hv += g.hover.tolist() + [None]
+        return xs, ys, cd, hv
+
+    ehe_vines = set(v.vine_id[v.ehe_county.astype(bool) & v.present])
+    is_ehe = v.vine_id.isin(ehe_vines)
+    for mask, nme, color in ((~is_ehe, names[0], C_OTHER), (is_ehe, names[1], C_EHE)):
+        xs, ys, cd, hv = lines(v[mask])
+        fig.add_trace(go.Scatter(x=xs, y=ys, customdata=cd, hovertext=hv, hovertemplate="%{hovertext}<extra></extra>", mode="lines+markers",
+                                 name=nme, line=dict(color=color, width=1.2), marker=dict(size=4, color=color), opacity=0.55, connectgaps=False))
+    for ev, (symbol, color, nme) in EVENT_STYLE.items():
+        d = v[v.event == ev]
+        fig.add_trace(go.Scatter(x=d.year.tolist(), y=d.y.tolist(), customdata=d.vine_id.tolist(), hovertext=d.hover.tolist(),
+                                 hovertemplate="%{hovertext}<extra></extra>", mode="markers", name=nme,
+                                 marker=dict(symbol=symbol, size=9, color=color, line=dict(color=color, width=1.5))))
+    sx, sy = vine_xy(fig, selected)
+    fig.add_trace(go.Scatter(x=sx, y=sy, mode="lines", name=names[-1], line=dict(color=INK, width=3.5), hoverinfo="skip"))
+    lo, hi = int(v.year.min()), int(v.year.max())
+    for cy in covid_years:                                            # every surface whose window contains a regime year
+        if lo <= cy + window - 1 and cy <= hi:
+            fig.add_vrect(x0=cy - 0.5, x1=cy + window - 0.5, fillcolor="#eda100", opacity=0.12, line_width=0, layer="below")
+    if year is not None and lo <= year <= hi:
+        fig.add_vline(x=year, line=dict(color=INK, width=1, dash="dot"))
+    if bool((v.essential & v.present).any()):
+        fig.add_hline(y=ess, line=dict(color=MUTED, width=1, dash="dot"), annotation_text="essential (∞)", annotation_font_color=MUTED,
+                      annotation_position="top left")
+    return fig
+
+
+def vine_xy(fig, vine_id: str | None) -> tuple[list, list]:
+    """The drawn (year, y) points of one vine, read back from the two line traces of a vineyard figure (or widget)."""
+    xs, ys = [], []
+    if vine_id is not None:
+        for t in (0, 1):
+            tr = fig.data[t]
+            for x, y, c in zip(tr.x if tr.x is not None else [], tr.y if tr.y is not None else [], tr.customdata if tr.customdata is not None else []):
+                if c == vine_id:
+                    xs.append(x)
+                    ys.append(y)
+    return xs, ys
+

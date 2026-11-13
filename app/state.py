@@ -99,6 +99,45 @@ def class_table(classes: pd.DataFrame) -> pd.DataFrame:
     })
 
 
+def vine_summary(v: pd.DataFrame) -> pd.DataFrame:
+    """One row per vine: where it starts and ends, how long it lives, typical size, and how often its pairing changes.
+    # R: v |> filter(present) |> group_by(vine_id) |> summarise(years = n(), median_prominence = median(persistence[is.finite(persistence)]), ...)"""
+    p = v[v.present]
+    fin = p.persistence.where(np.isfinite(p.persistence))
+    g = p.assign(fin=fin).groupby("vine_id", sort=False)
+    out = g.agg(first_year=("year", "min"), last_year=("year", "max"), years=("year", "size"), median_prominence=("fin", "median"),
+                max_prominence=("fin", "max"), peak_pop13=("peak_pop13", "median"), peak_expected=("peak_expected", "median"),
+                ehe_county=("ehe_county", "max"), peak_shifts=("event", lambda e: int((e == "peak_shift").sum())),
+                col_switches=("col_changed", "sum"), parent_switches=("parent_changed", "sum"), ever_essential=("essential", "max"))
+    last = p.sort_values("year").groupby("vine_id").peak.last()
+    out["peak"] = last.reindex(out.index)
+    return out.reset_index()
+
+
+def pick_vines(summary: pd.DataFrame, show: str, n: int, rule: str = "none", min_persistence: float = 0.0) -> pd.DataFrame:
+    """Vines to draw. `show`: 'ehe' (every vine that ever has an EHE county as its peak) or 'top' (the n largest by median
+    prominence). The peak rule is applied to the vine's median peak population / expected count; the threshold to its
+    largest finite prominence (a vine that is essential in every year always passes)."""
+    s = summary[rule_mask(summary, rule).to_numpy() & (summary.max_prominence.fillna(np.inf) >= min_persistence).to_numpy()]
+    if show == "ehe":
+        s = s[s.ehe_county.astype(bool)]
+    elif show != "top":
+        raise ValueError(show)
+    return s.sort_values(["median_prominence", "years"], ascending=False, na_position="first").head(int(n)).reset_index(drop=True)
+
+
+def vine_table(v: pd.DataFrame, vine_id: str) -> pd.DataFrame:
+    r = v[v.vine_id == vine_id].sort_values("year")
+    na = lambda s: s.astype(object).where(s.notna(), "—")
+    return pd.DataFrame({
+        "Year": r.year.to_numpy(), "Event": r.event.to_numpy(), "Peak": na(r.peak).to_numpy(),
+        "Prominence": [("—" if not pr else "∞" if e else f"{x:.3f}") for pr, e, x in zip(r.present, r.essential, r.persistence)],
+        "Col": na(r.col).to_numpy(), "Col status": na(r.col_status).to_numpy(), "Merges into": na(r.parent).to_numpy(),
+        "Peak status": na(r.peak_status).to_numpy(), "Matched by": na(r.matched_by).to_numpy(),
+        "Peak moved (steps)": [("—" if pd.isna(h) else str(int(h))) for h in r.peak_hops],
+    })
+
+
 def basin_view(table: pd.DataFrame, rule: str = "none") -> pd.DataFrame:
     """Basins whose peak passes the display rule (G4-a), largest 13+ population first."""
     return table[rule_mask(table, rule).to_numpy()].sort_values("pop13", ascending=False).reset_index(drop=True)
@@ -275,6 +314,20 @@ class Store:
             a["colour"] = a.basin_peak_fips.map(map_colouring(a.basin_peak_fips.to_numpy(), g.edges))
             return a, t
         return self._memo(("snap", geo_id, sid, window, year), load)
+
+    # ---- vineyards (Phase 5) ---------------------------------------------------------------------------------------
+    def vineyard(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:
+        """H0 vines for one surface family, with display names. None when no vineyard is stored (BYM2, or not yet computed)."""
+        def load():
+            f = self.derived / "vineyards" / f"vineyards_{tag(geo_id)}_{sid}_w{window}.parquet"
+            if not f.exists():
+                return None
+            v = pd.read_parquet(f)
+            v = v[v.indicator == indicator].reset_index(drop=True)
+            n = self.geo(geo_id).names
+            v["peak"], v["col"], v["parent"] = v.peak_fips.map(n), v.col_fips.map(n), v.parent_peak_fips.map(n)
+            return v
+        return self._memo(("vine", geo_id, sid, window, indicator), load)
 
     # ---- noise -----------------------------------------------------------------------------------------------------
     def noise_by_year(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:

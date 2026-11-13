@@ -7,7 +7,7 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - PhD candidate (health econ, UWM), BS math, learning applied topology (Ghrist). **R is home; Python is newer.**
   Every Python snippet gets a `# R: ...` equivalent; keep `docs/R_PYTHON_ROSETTA.md` current.
 - Graduate-level math, full derivations in `docs/METHODS.md`. Direct, unsoftened feedback; say when a design is wrong and why.
-- He attempts problems first. Honor `UNION_FIND_MODE: seth_first` — nudges, not code, for `superlevel_h0`.
+- He attempts problems first. `UNION_FIND_MODE` is `claude_implements` since 2026-11-13 (Seth's call).
 - Known error pattern: **sign flips** and formulas carried into settings where they don't apply.
   Treat every sign convention and reused formula as wrong until a cheap test passes.
 - Short status summaries; one recommendation, not a menu; exactly **one "Next action"** per session.
@@ -80,13 +80,13 @@ Data/{reference,interim,derived/...}
 src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
                       filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
 r/                    smooth_bym2.R  event_study_fixed_pairs.R
-app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,placeholders}.py
+app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,vineyard,placeholders}.py
 scripts/inventory_atlasplus.py   reports/   tests/
 docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGRESS R_PYTHON_ROSETTA
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find is Seth's) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a done) · 6 Shiny app (core slice done; awaiting Seth's click-through) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find implemented by Claude 2026-11-13) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a pairs, 5b merge trees + vineyards done) · 6 Shiny app (core slice + Vineyard tab) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines

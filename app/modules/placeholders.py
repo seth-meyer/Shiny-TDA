@@ -7,10 +7,11 @@ WAITING = {
     "distances": ("Distances", "Year × year bottleneck / Wasserstein heat map of centered diagrams.",
                   "Waiting for the Phase 5 distance matrices (GUDHI; computed off-line, never in the app)."),
     "event_study": ("Event Study", "Fixed-pair prominence event study, each estimate three ways (posterior mean, suppressed = 1, suppressed = 4).",
-                    "Waiting for (1) Seth to run `r/event_study_fixed_pairs.R` and write its estimates to `Data/derived/`, "
-                    "(2) confirmation of `ehe_start_year: 2020`, (3) the Phase 5 parametric bootstrap. The pair panel itself exists."),
+                    "Waiting for Seth to rerun `r/event_study_fixed_pairs.R` (it now writes `Data/derived/event_study/`); the tab is then built "
+                    "from those files. The Phase 5 parametric bootstrap is still to come."),
     "merge_tree": ("Merge Tree", "Merge tree of the superlevel filtration, linked to the map.",
-                   "Behind `features.merge_tree: false`. Waiting for Seth's union-find `prominence.superlevel_h0` to pass its five tests."),
+                   "The merge trees now exist (`Data/derived/merge_trees/`, from the union-find, checked against the stored diagrams). "
+                   "The tab itself is not built yet."),
 }
 
 

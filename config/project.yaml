@@ -57,7 +57,9 @@ smoothing:
   methods: [eb_global, eb_local, bym2]   # bym2 needs INLA, not installed (G0-7)
 
 features:
-  union_find_mode: seth_first
-  merge_tree: false              # stays false until Seth's superlevel_h0 passes tests
+  union_find_mode: claude_implements   # switched by Seth 2026-11-13
+  merge_tree: true               # tables exist (tda-panel vineyards); the Merge Tree tab is not built yet
+
+vineyards: {max_peak_shift_hops: 2}   # P5-f; the code constant is vineyards.MAX_HOPS
 
 bootstrap: {B: 200, seed: 20261111}

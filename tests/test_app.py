@@ -229,3 +229,65 @@ def test_base_map_from_real_geography(store):
     fig = _map.build(SimpleNamespace(store=store), g, "peaks")
     assert fig.data[plots.T_FILL].meta == "state:06" and len(fig.data[plots.T_FILL].locations) == len(g.fips)
     assert 3 < fig.layout.map.zoom < 8
+
+
+# ---- vineyard tab ----------------------------------------------------------------------------------------------------
+def vines():
+    """Two vines over 2000-2002: X (EHE peak, essential in 2001, col switch in 2002) and Y (born 2001, dies after 2001)."""
+    rows = [("X@2000", "H0:X", 2000, True, "none", 1.0, False, True, False), ("X@2000", "H0:X", 2001, True, "none", np.inf, True, True, False),
+            ("X@2000", "H0:X", 2002, True, "col_switch", 0.4, False, True, True), ("Y@2001", "H0:Y", 2001, True, "birth", 0.2, False, False, False),
+            ("Y@2001", "H0:Y", 2002, False, "death", np.nan, False, False, False)]
+    v = pd.DataFrame(rows, columns=["vine_id", "class_id", "year", "present", "event", "persistence", "essential", "ehe_county", "col_changed"])
+    v["parent_changed"], v["peak"], v["col"], v["parent"] = False, v.class_id.str[3:] + " County", "C County", "P County"
+    v["col_status"], v["peak_status"], v["matched_by"], v["peak_hops"] = "zero", "positive", None, np.nan
+    v["peak_pop13"], v["peak_expected"] = np.where(v.vine_id == "X@2000", 9e5, 4e3), np.where(v.vine_id == "X@2000", 90.0, 0.4)
+    return v
+
+
+def test_vine_summary_and_picking():
+    s = state.vine_summary(vines()).set_index("vine_id")
+    assert s.years.to_dict() == {"X@2000": 3, "Y@2001": 1}                                           # the death row is not a year lived
+    assert s.median_prominence["X@2000"] == pytest.approx(0.7) and s.max_prominence["X@2000"] == 1.0    # infinity left out of both
+    assert s.col_switches["X@2000"] == 1 and bool(s.ever_essential["X@2000"])
+    s = s.reset_index()
+    assert state.pick_vines(s, "ehe", 10).vine_id.tolist() == ["X@2000"]
+    assert state.pick_vines(s, "top", 10).vine_id.tolist() == ["X@2000", "Y@2001"] and len(state.pick_vines(s, "top", 1)) == 1
+    assert state.pick_vines(s, "top", 10, "pop13_ge_50000").vine_id.tolist() == ["X@2000"]
+    assert state.pick_vines(s, "top", 10, "none", 0.5).vine_id.tolist() == ["X@2000"]
+    with pytest.raises(ValueError):
+        state.pick_vines(s, "all", 10)
+    t = state.vine_table(vines(), "Y@2001")
+    assert t.Event.tolist() == ["birth", "death"] and t.Prominence.tolist() == ["0.200", "—"]
+    assert state.vine_table(vines(), "X@2000").Prominence.tolist() == ["1.000", "∞", "0.400"]
+
+
+def test_vineyard_figure():
+    v = vines()
+    fig = plots.vineyard_figure(v, "X@2000", year=2001, covid_years=[2001], window=1)
+    assert len(fig.data) == 2 + len(plots.EVENT_STYLE) + 1
+    other, ehe, sel = fig.data[0], fig.data[1], fig.data[-1]
+    assert list(ehe.x) == [2000, 2001, 2002, None] and list(other.x) == [2001, None]               # death rows are not on a line
+    ess = ehe.y[1]
+    assert ess > 1.0 and list(ehe.y)[0] == 1.0 and list(ehe.y)[2] == 0.4                            # essential year drawn above the rest
+    assert all(y is None or y >= 0 for t in fig.data for y in t.y)                                  # prominence is never negative
+    by_name = {t.name: t for t in fig.data}
+    assert list(by_name["col switched"].x) == [2002] and list(by_name["birth"].x) == [2001]
+    death = by_name["death (year after the last)"]
+    assert list(death.x) == [2002] and list(death.y) == [0.0] and list(death.customdata) == ["Y@2001"]
+    assert list(sel.x) == [2000, 2001, 2002] and plots.vine_xy(fig, "nope") == ([], []) and plots.vine_xy(fig, None) == ([], [])
+    assert len(fig.layout.shapes) >= 2                                                              # regime band and year line
+    for empty in (None, v.iloc[:0]):
+        assert len(plots.vineyard_figure(empty).data) == len(fig.data)
+
+
+def test_store_vineyard(store):
+    v = store.vineyard("state:06", "eb_global", 1, "hiv_diagnoses")
+    if v is None:
+        pytest.skip("run `tda-panel vineyards` first")
+    assert v.peak.notna().all() and set(v.indicator) == {"hiv_diagnoses"}
+    c = store.classes("state:06", "eb_global", 1, 2019, "hiv_diagnoses", 0)
+    p = v[v.present & (v.year == 2019)]
+    assert sorted(p.class_id) == sorted(c.class_id)                                                 # the tab and the diagram show the same classes
+    assert store.vineyard("state:06", "bym2", 3, "hiv_diagnoses") is None
+    s = state.vine_summary(v)
+    assert len(plots.vineyard_figure(v[v.vine_id.isin(state.pick_vines(s, "ehe", 40).vine_id)]).data) == 8

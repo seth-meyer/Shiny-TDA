@@ -172,7 +172,7 @@ def panel_server(input, output, session, ctx):
 
     @reactive.effect
     def _row_to_sel():
-        rows = table.cell_selection()["rows"]
+        rows = _map.clicked_rows(input, "table")
         if not rows:
             return
         with reactive.isolate():

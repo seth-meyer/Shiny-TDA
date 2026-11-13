@@ -260,3 +260,28 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
   `reports/event_study_fixed_pairs_w1.txt`. First reading, not a result: no post-period coefficient is distinguishable from
   zero at 5% in any of the five specifications; pre-period coefficients of the same size are individually significant
   (k = −7, −2 in the main spec; four of eleven in the adjacent-pair spec), so parallel pre-trends are not supported as it stands.
+
+## 2026-11-13 — Union-find, merge trees, vineyards, event-study script (Claude, at Seth's request; flag any you disagree with)
+
+- **`UNION_FIND_MODE: claude_implements`** (Seth). `prominence.superlevel_h0` is implemented: union by size with path
+  compression, the eldest peak kept at the root, exact tie-break by `filtrations.entry_rank`. It passes the five GUDHI
+  property tests, and `vineyards.merge_trees` asserts that its (peak, col) pairs equal the stored GUDHI diagram in every
+  geography, EB method, window, indicator and year. The stored diagrams still come from GUDHI.
+- **P5-f Vineyard matching.** Identity first (same peak county). Leftovers: exact optimal partial matching on centered
+  (birth, death), ground metric L-infinity, diagonal at persistence / 2, **allowed only between peaks at most 2 steps apart
+  in the county graph**. The hop limit is an addition to the build prompt: without it the matching links peaks in different
+  regions that happen to have similar values, and "peak shift" would mean nothing. 2 is a choice, not an estimate.
+- **P5-g Events.** One per class-year, by precedence peak_shift > col_switch > parent_switch > none; `col_changed` and
+  `parent_changed` are kept as separate columns. A `death` row is written in the year after a vine's last year. First year
+  of a series: `none`. `vine_id = <first class_id>@<first year>`. H0 only; zero-persistence and buffer-peak classes excluded.
+- **P5-h What the vineyards show (national, global EB, HIV diagnoses).** Annual surfaces: 44% of class-years continue with
+  the same peak, 28% by a peak shift, 28% are births; among same-peak links the col changes in 69%. Three-year windows: 70%,
+  13%, 17%; col changes in 56%. Median vine length on annual surfaces is 2 years; 71 vines last all 17 years, 28 of them
+  with an EHE county peak. Pairing changes are the norm, not the exception, which is the quantitative case for the fixed-pair
+  design and against reading year-to-year prominence of a moving pair.
+- **P5-i Merge trees** are written for every surface (`Data/derived/merge_trees/`); `features.merge_tree: true`.
+- **P5-j Event-study script** now also runs f(peak) and f(col) as separate outcomes (their difference is the prominence
+  coefficient exactly), joint Wald tests of pre and post coefficients, treated-pair and treated-cluster counts, and writes
+  `Data/derived/event_study/event_study_{coefs,tests}_<geo>_w<W>.parquet`. Not run by Claude.
+- **App:** table clicks are read from the raw browser input (`_map.clicked_rows`), because `table.cell_selection()` is
+  re-issued with the old row number when a table's data changes; that could silently move the selection to another class.

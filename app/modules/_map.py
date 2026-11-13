@@ -53,3 +53,13 @@ def on_click(trace, fn) -> None:
         if points.point_inds:
             fn(int(points.point_inds[0]))
     trace.on_click(cb)
+
+
+def clicked_rows(input, table_id: str) -> list[int]:
+    """Rows the user has selected in a DataGrid, read from the raw browser input `<table_id>_cell_selection`.
+    Not `table.cell_selection()`: that value is also re-issued, unchanged, when the table's data changes, so an effect reading
+    it would run against the new data with the old row number and select whatever now sits in that row.
+    # R: input$tbl_rows_selected (DT) behaves like the raw input used here."""
+    v = input[f"{table_id}_cell_selection"]()
+    return [int(i) for i in (v or {}).get("rows", [])]
+

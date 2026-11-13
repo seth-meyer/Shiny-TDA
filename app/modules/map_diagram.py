@@ -156,7 +156,7 @@ def panel_server(input, output, session, ctx):
 
     @reactive.effect
     def _row_to_sel():
-        rows = table.cell_selection()["rows"]
+        rows = _map.clicked_rows(input, "table")
         if not rows:
             return
         with reactive.isolate():
@@ -169,13 +169,13 @@ def panel_server(input, output, session, ctx):
 
     @reactive.effect
     async def _sel_to_row():
-        """Keep the highlighted row on the selected class. Reading the table's selection (not isolated) makes this run again
+        """Keep the highlighted row on the selected class. Reading the browser's selection (not isolated) makes this run again
         after the table re-renders with a new year's classes, which is when the browser drops the old highlight."""
         s, c = sel(), ctx.classes()
         if c is None or s is None:
             return
         want = [int(i) for i in np.flatnonzero(c.class_id.to_numpy() == s)]
-        have = [int(i) for i in table.cell_selection()["rows"]]
+        have = _map.clicked_rows(input, "table")
         if want and have != want:
             await table.update_cell_selection({"type": "row", "rows": want})
 

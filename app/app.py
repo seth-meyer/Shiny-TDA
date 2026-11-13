@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))            # so `import
 from shiny import App, reactive, render, ui  # noqa: E402
 
 import state  # noqa: E402
-from modules import basins, data_noise, map_diagram, placeholders  # noqa: E402
+from modules import basins, data_noise, map_diagram, placeholders, vineyard  # noqa: E402
 
 STORE = state.Store()
 GEO_LABELS = {"national_conus": "National (CONUS, CT as one vertex)", "state:06": "California + out-of-state buffer"}
@@ -52,7 +52,7 @@ app_ui = ui.page_navbar(
     ui.nav_panel("Map ↔ Diagram", map_diagram.panel_ui("md")),
     ui.nav_panel("Basins", basins.panel_ui("bas")),
     ui.nav_panel("Data & Noise", data_noise.panel_ui("dn")),
-    ui.nav_panel("Vineyard", placeholders.card("vineyard")),
+    ui.nav_panel("Vineyard", vineyard.panel_ui("vy")),
     ui.nav_panel("Distances", placeholders.card("distances")),
     ui.nav_panel("Event Study", placeholders.card("event_study")),
     ui.nav_panel("Merge Tree", placeholders.card("merge_tree")),
@@ -149,6 +149,7 @@ def server(input, output, session):
     map_diagram.panel_server("md", ctx=ctx)
     basins.panel_server("bas", ctx=ctx)
     data_noise.panel_server("dn", ctx=ctx)
+    vineyard.panel_server("vy", ctx=ctx)
 
 
 app = App(app_ui, server)

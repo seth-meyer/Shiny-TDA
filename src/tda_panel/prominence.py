@@ -1,8 +1,11 @@
 """H0 superlevel persistence by union-find, with the merge tree (build prompt §3.3).
 
-UNION_FIND_MODE = seth_first: the body of `superlevel_h0` is Seth's to write. Everything else in the project
-runs on GUDHI H0 (`persistence.lower_star_pairs`) until it exists; merge-tree features stay behind
-`features.merge_tree` in config/project.yaml.
+UNION_FIND_MODE = claude_implements (switched by Seth, 2026-11-13). The stored diagrams still come from GUDHI
+(`persistence.lower_star_pairs`); this module is the GUDHI-free route to the same H0 pairs and the only source of the
+merge tree. `vineyards.merge_trees` asserts that the two agree on every stored diagram.
+
+# R: no packaged equivalent that returns the merge tree. The union-find itself is a few lines with an integer `parent`
+#    vector and a `find <- function(v) { while (parent[v] != v) v <- parent[v]; v }` helper.
 """
 from __future__ import annotations
 
@@ -10,6 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
+from . import filtrations as fl
 
 
 @dataclass(frozen=True)
@@ -65,8 +70,62 @@ def superlevel_h0(f: np.ndarray, edges: np.ndarray) -> H0Result:
     Complexity target: O(m alpha(n) + n log n) with path compression and union by rank or size. Keep the peak of
     each component at its root (union by rank changes which vertex is the root, so store the peak separately).
 
-    Tests: tests/test_prominence.py (skipped until this is implemented): agreement with GUDHI on random graphs,
+    Tests: tests/test_prominence.py: agreement with GUDHI on random graphs,
     ties, isolated vertices, disconnected graphs, and the two-maps merge-tree example of §3.3.
-    Derivation: docs/METHODS.md §H0 (pending) and build prompt §3.3.
+    Derivation: build prompt §3.3.
     """
-    raise NotImplementedError("Seth implements this — see docs/METHODS.md §H0 and tests/test_prominence.py")
+    f = np.asarray(f, dtype=float)
+    if f.ndim != 1 or not np.isfinite(f).all():
+        raise ValueError("f must be a finite 1-d array")
+    n = len(f)
+    rank = fl.entry_rank(f)                                    # 0 = highest; exact tie-break. No sign is touched here.
+    nb: list[list[int]] = [[] for _ in range(n)]
+    for i, j in np.asarray(edges, dtype=int).reshape(-1, 2):
+        if i != j:
+            nb[i].append(int(j))
+            nb[j].append(int(i))
+
+    parent = np.arange(n)                                      # union-find forest
+    size = np.ones(n, dtype=np.int64)
+    peak = np.arange(n)                                        # peak[root] = highest vertex of the root's component
+    added = np.zeros(n, dtype=bool)
+
+    def find(v: int) -> int:
+        root = v
+        while parent[root] != root:
+            root = parent[root]
+        while parent[v] != root:                               # path compression
+            parent[v], v = root, parent[v]
+        return root
+
+    pairs, tree = [], []
+    for x in np.argsort(rank):                                 # highest first
+        x = int(x)
+        added[x] = True
+        roots = {find(y) for y in nb[x] if added[y]}           # distinct components that x touches (a set: duplicates collapse)
+        if not roots:
+            continue                                           # local maximum: x is a new peak
+        elder = min(roots, key=lambda r: rank[peak[r]])        # the component with the highest peak survives (elder rule)
+        elder_peak = int(peak[elder])
+        for r in roots:
+            if r != elder:                                     # every younger component dies here; x is its col
+                p = int(peak[r])
+                pairs.append((p, x, f[p], f[x]))
+                tree.append((p, elder_peak, f[x], x))
+        root = x                                               # x never had its own class: it joins, it does not die
+        for r in roots:                                        # union by size, keeping the eldest peak at the new root
+            a, b = (root, r) if size[root] >= size[r] else (r, root)
+            parent[b] = a
+            size[a] += size[b]
+            root = a
+        peak[root] = elder_peak
+
+    ess = sorted({int(peak[find(v)]) for v in range(n)})
+    P = pd.DataFrame(pairs, columns=["peak", "col", "birth", "death"]).astype({"peak": np.int64, "col": np.int64, "birth": float, "death": float})
+    P["persistence"] = P.birth - P.death
+    if (P.persistence < 0).any():
+        raise AssertionError("negative persistence: ordering violated")
+    E = pd.DataFrame({"peak": np.asarray(ess, dtype=np.int64), "birth": f[ess] if ess else np.empty(0), "death": -np.inf})
+    T = pd.DataFrame(tree, columns=["child_peak", "parent_peak", "merge_level", "col"]).astype(
+        {"child_peak": np.int64, "parent_peak": np.int64, "merge_level": float, "col": np.int64})
+    return H0Result(pairs=P, essential=E, merge_tree=T)

@@ -30,7 +30,8 @@
   - [x] basin snapshots for 2012–2014, 2016–2017, 2018–2019, 2022–2024 (`tda-panel basins`)
 - [ ] Phase 5 — Panel dynamics
   - [x] 5a fixed pairs + pair panel with the G4-c mitigations (`tda-panel pairs`), R event-study sketch (not run)
-  - [ ] vineyards · distance matrices · parametric bootstrap · nerve-vs-flag and land-only robustness
+  - [x] 5b union-find `superlevel_h0`, merge trees, vineyards (`tda-panel vineyards`, `reports/vineyards.md`), Vineyard tab (2026-11-13)
+  - [ ] distance matrices · parametric bootstrap · nerve-vs-flag and land-only robustness
 - [ ] Phase 6 — Shiny for Python app
   - [x] core slice (2026-11-13): `state.py`, `plots.py`, Map ↔ Diagram, Basins, Data & Noise, sidebar, banners, placeholders
         for Vineyard / Distances / Event Study / Merge Tree; 14 tests in `tests/test_app.py`; decisions P6-a..g
@@ -40,17 +41,17 @@
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-13)
-- Phase 6 core slice passed Seth's click-through. Mercator, `ehe_start_year: 2020`, the 1–4 rule and the EHE list are confirmed.
-- The R event study runs; output in `reports/event_study_fixed_pairs_w1.txt`. Post coefficients ≈ −0.10 to −0.17 log points,
-  none significant; pre-period coefficients of the same size are significant at k = −7 and −2. The adjacent-pair spec has
-  clear pre-trend violations. No joint pre-trend test yet, and the script writes no file for the app to read.
-- Still Seth's by the original spec: `prominence.superlevel_h0` (`UNION_FIND_MODE: seth_first`). He may hand it to Claude.
+- Union-find H0 implemented (`claude_implements`) and checked against every stored GUDHI diagram. Merge trees and vineyards
+  are on disk for both geographies, both EB methods, windows 1-3, both indicators. Vineyard tab built.
+- Headline: on annual surfaces only 44% of class-years keep the same peak and the col changes in 69% of those (P5-h).
+- `r/event_study_fixed_pairs.R` extended (joint tests, pair counts, f(peak)/f(col) split, parquet output) but not run.
+- Fixed in the app: a table re-render could move the selection to whatever class sat in the old row number.
 
 ## Next action
-**Claude:** extend `r/event_study_fixed_pairs.R` to (a) run the joint pre-trend Wald test for each specification, (b) count the
-treated pairs behind each coefficient, and (c) write the coefficients to `Data/derived/event_study/` so the Event Study tab can
-be built. Seth then reruns it once.
+**Seth:** rerun `Rscript r/event_study_fixed_pairs.R` and paste the printed "Joint tests" table (or any error). It writes
+`Data/derived/event_study/`, which the Event Study tab will read.
 
 ## Open questions for Seth
-- `UNION_FIND_MODE`: keep `seth_first`, or switch to `claude_implements`? The Merge Tree tab waits on it either way.
+- Vineyard hop limit (P5-f): peaks more than 2 counties apart are never linked. Keep 2?
+- Look at the Vineyard tab on the Mac (EHE peaks, then "Largest by median prominence" with the 3-year window).
 - Prison-county reading of small peaks: unverified, parked for a later review.

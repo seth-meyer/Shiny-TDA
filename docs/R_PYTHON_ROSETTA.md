@@ -95,3 +95,16 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Dissolve polygons to an outline | `sf::st_union(x) |> sf::st_boundary()` | `shapely.ops.unary_union(polys).exterior` |
 | Memoised reader | `memoise::memoise(function(geo, w) arrow::read_parquet(...))` | a dict cache keyed by the arguments (`Store._memo`) |
 | Run the app | `shiny::runApp("app")` | `uv run shiny run app/app.py` (add `--reload` while editing) |
+
+## Added in Phase 5b (union-find, vineyards)
+
+| Task | R | Python |
+|---|---|---|
+| Union-find `find` with path compression | `find <- function(v) { r <- v; while (parent[r] != r) r <- parent[r]; parent[v] <<- r; r }` | a `while` loop over a NumPy `parent` array (`prominence.superlevel_h0`) |
+| Optimal assignment | `clue::solve_LSAP(C)` | `scipy.optimize.linear_sum_assignment(C)` |
+| Breadth-first search to depth k | `igraph::ego(g, order = k, nodes = v)` | `collections.deque` loop (`vineyards.hops_from`) |
+| Group, then iterate in order | `for (g in split(d, d$year))` | `for year, g in d.groupby("year", sort=True):` |
+| Previous-row comparison within group | `dplyr::lag(col_fips) != col_fips` | done explicitly by joining year t to year t-1 (`vineyards.step`) |
+| Command-line argument | `commandArgs(trailingOnly = TRUE)` | `typer.Option(...)` / `sys.argv` |
+| Write parquet for the other language | `arrow::write_parquet(df, path)` | `df.to_parquet(path, index=False)` |
+| Joint Wald test on a coefficient subset | `fixest::wald(m, keep = "^event_time::-")` | `statsmodels` `res.wald_test(R)` |

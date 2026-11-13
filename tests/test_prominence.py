@@ -1,4 +1,4 @@
-"""Build prompt §7 tests 5 (tree half) and 6: union-find vs GUDHI. Skipped until Seth implements `superlevel_h0`."""
+"""Build prompt §7 tests 5 (tree half) and 6: union-find vs GUDHI (needs GUDHI; GUDHI-free checks are in test_union_find.py)."""
 import numpy as np
 import pytest
 from hypothesis import given, settings, strategies as st
@@ -11,10 +11,7 @@ from tda_panel import prominence as pr
 
 
 def h0(f, edges):
-    try:
-        return pr.superlevel_h0(np.asarray(f, dtype=float), np.asarray(edges, dtype=int).reshape(-1, 2))
-    except NotImplementedError:
-        pytest.skip("superlevel_h0 is not implemented yet (UNION_FIND_MODE: seth_first)")
+    return pr.superlevel_h0(np.asarray(f, dtype=float), np.asarray(edges, dtype=int).reshape(-1, 2))
 
 
 def gudhi_pairs(f, edges):
