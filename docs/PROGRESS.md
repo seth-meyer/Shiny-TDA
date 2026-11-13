@@ -35,39 +35,22 @@
   - [x] core slice (2026-11-13): `state.py`, `plots.py`, Map ↔ Diagram, Basins, Data & Noise, sidebar, banners, placeholders
         for Vineyard / Distances / Event Study / Merge Tree; 14 tests in `tests/test_app.py`; decisions P6-a..g
   - [x] click-through run by Claude in headless Chrome on a staged copy (both geographies, both directions, all three tabs)
-  - [ ] Seth's click-through on the Mac (checklist below)
+  - [x] Seth's click-through on the Mac (2026-11-13): 11/11 pass; play interval lengthened, basin definition added
   - [ ] Methods tab; obs-status transitions view; remaining tabs wait on Phase 5
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-13)
-- Phase 6 core slice built and committed. 79 tests pass in the project's shell (2 GUDHI modules skip there).
-- Claude can see the app after all: Claude's cloud workspace has Chrome, so the app was run there on a staged copy of
-  `Data/derived/` and driven with Playwright. Not yet seen: the app on Seth's Mac, in a real browser, at real speed.
-- Maps are tile-free WebGL maps in web-Mercator (P6-a), because Plotly's `geo` maps need `cdn.plot.ly` to draw at all.
-- The table highlights the selected class, but the grid does not scroll to it; the line above the table always names it.
-
-## Seth's click-through (`uv sync`, then `uv run shiny run app/app.py`)
-1. Map ↔ Diagram opens on national, 2019: coloured map left, lifetime diagram right, table below. No red error boxes.
-2. Click an orange diagram point: black ring on the point, red solid outline (peak) and dashed outline (col) on the map,
-   the line above the table names the class.
-3. Zoom the map (scroll), click a black peak dot or its county: the diagram ring and that line follow. Click a county with
-   no dot: a grey note says it is not a peak on display.
-4. Click a table row: map and diagram follow.
-5. Drag the year slider, then press play: the map recolours without flashing or resetting the zoom; the selection stays.
-6. Peak rule → "pop ≥ 50,000": dots, diagram points and table rows drop together. Threshold slider does the same.
-7. Toggle "Center f", "Birth–death" (points below the diagonal), "H1", and "EHE overlay".
-8. Smoothing → BYM2: yellow banner, window jumps to one that exists, diagram says none is stored. Back to EB.
-9. Geography → California: map refits to the state, steps 2–4 work.
-10. Basins: four snapshots, four colourings, click a county / dot / row to outline its basin; the peak rule blanks basins.
-11. Data & Noise: status map follows the year slider; 2020 shows the regime banner; bars and table fill in.
-Report: anything that fails, and whether stepping the year feels fast enough.
+- Phase 6 core slice passed Seth's click-through. Mercator, `ehe_start_year: 2020`, the 1–4 rule and the EHE list are confirmed.
+- The R event study runs; output in `reports/event_study_fixed_pairs_w1.txt`. Post coefficients ≈ −0.10 to −0.17 log points,
+  none significant; pre-period coefficients of the same size are significant at k = −7 and −2. The adjacent-pair spec has
+  clear pre-trend violations. No joint pre-trend test yet, and the script writes no file for the app to read.
+- Still Seth's by the original spec: `prominence.superlevel_h0` (`UNION_FIND_MODE: seth_first`). He may hand it to Claude.
 
 ## Next action
-**Seth:** run the click-through above and report what fails or feels slow.
+**Claude:** extend `r/event_study_fixed_pairs.R` to (a) run the joint pre-trend Wald test for each specification, (b) count the
+treated pairs behind each coefficient, and (c) write the coefficients to `Data/derived/event_study/` so the Event Study tab can
+be built. Seth then reruns it once.
 
 ## Open questions for Seth
-- Is web-Mercator acceptable for the maps (P6-a)? Albers is possible by pre-projecting the display polygons; say if you want it.
-- Confirm `ehe_start_year: 2020` for the event study (P5-c).
-- Run `Rscript r/event_study_fixed_pairs.R` when convenient (needs arrow, dplyr, fixest) and report whether it runs.
-- Verify the prison-county identification; 1–4 rule vs AtlasPlus notes; EHE list visual check.
-- `prominence.superlevel_h0` is yours; the Merge Tree tab and basin merging wait on it.
+- `UNION_FIND_MODE`: keep `seth_first`, or switch to `claude_implements`? The Merge Tree tab waits on it either way.
+- Prison-county reading of small peaks: unverified, parked for a later review.

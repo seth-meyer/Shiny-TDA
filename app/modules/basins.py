@@ -23,6 +23,21 @@ def panel_ui():
                "consecutive snapshots. Every local maximum seeds a basin, including zero-count artifacts and small counties; the peak rule in the "
                "sidebar hides those basins, it does not reassign their counties. Treated share is a description, not an estimand (G4-b).",
                class_="alert alert-secondary py-1 px-2 mb-2 small"),
+        ui.accordion(ui.accordion_panel("How a basin is defined", ui.markdown(
+            "**Steepest-ascent watershed of f.** f is the log smoothed diagnosis rate pooled over the snapshot's window. "
+            "Two counties are neighbours if their closed polygons touch (the same complex as the persistence diagrams).\n\n"
+            "1. Every county points to its **highest neighbour**, if that neighbour is higher than the county itself.\n"
+            "2. A county with no higher neighbour is a **local maximum**: it is a basin peak and points to nothing.\n"
+            "3. Follow the pointers uphill from any county; the peak where the walk stops is that county's basin peak. "
+            "A **basin** is the set of counties whose walk ends at the same peak.\n\n"
+            "So the basins partition the map, each has exactly one peak, and the basin peaks are exactly the peaks (H0 classes) "
+            "of that window's persistence diagram. Ties in f are broken the same way as in the diagrams (higher rank to the lower FIPS).\n\n"
+            "**What a basin is not.** It is not the set of counties a peak *dominates* down to its col (that definition was rejected, G4-b), "
+            "and it is not a catchment in any epidemiological sense: a county is assigned by one comparison with its neighbours, "
+            "so a small change in f at one county can move it, and everything downhill of it, to another basin. "
+            "The walk ignores how big the step up is. *Gap to basin peak* in the tooltip is f(peak) − f(county).\n\n"
+            "**Treated share** = 13+ population of the basin's EHE counties (or of any EHE area, counties plus the seven rural states) "
+            "÷ the basin's 13+ population.")), id="defn", open=False, class_="mb-2"),
         ui.layout_columns(
             ui.input_select("snap", "Snapshot (HIV diagnoses)", {}), ui.input_select("color", "Colour by", COLOR_BY, selected="basin"),
             ui.div(ui.output_ui("summary"), class_="pt-4"), col_widths=[3, 4, 5]),

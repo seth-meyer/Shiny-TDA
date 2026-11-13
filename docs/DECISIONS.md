@@ -245,3 +245,18 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
 - **P6-f County names carry the state** ("Lincoln County, TN") in the app only; stored tables are unchanged.
 - **P6-g Basins tab is independent of the sidebar's window/year** (it has its own snapshot selector) and uses the sidebar's
   geography, smoothing, peak rule and EHE overlay. The peak rule blanks hidden basins; it never reassigns their counties.
+
+## 2026-11-13 — Seth's answers after the Phase 6 click-through
+
+- **Click-through passed on the Mac**, all 11 steps. Two requests, both done: year play interval lengthened (1.8 s → 3 s) because
+  stepping was slightly choppy; the Basins tab now states how a basin is defined.
+- **P6-a confirmed:** web-Mercator maps are acceptable.
+- **P5-c confirmed:** `ehe_start_year: 2020`.
+- **Suppression rule confirmed:** suppressed HIV counts are 1–4 per the AtlasPlus notes (Gate 0 rule stands).
+- **EHE list:** visual check passed.
+- **Prison-county reading of small peaks:** not verified and not a priority. It stays an open note for a later review; nothing in
+  the code or the text may assert it.
+- **`r/event_study_fixed_pairs.R` runs** (annual surfaces, 2020 dropped, ref = 2019). Output saved as
+  `reports/event_study_fixed_pairs_w1.txt`. First reading, not a result: no post-period coefficient is distinguishable from
+  zero at 5% in any of the five specifications; pre-period coefficients of the same size are individually significant
+  (k = −7, −2 in the main spec; four of eleven in the adjacent-pair spec), so parallel pre-trends are not supported as it stands.

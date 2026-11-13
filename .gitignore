@@ -20,3 +20,4 @@ stan/*.hpp
 Data/reference/*.txt
 Claude outputs/
 Data/derived/
+Rplots.pdf

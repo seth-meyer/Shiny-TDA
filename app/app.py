@@ -37,7 +37,7 @@ sidebar = ui.sidebar(
     ui.input_select("smoothing", "Smoothing", _smooth_choices(O0), selected=S0),
     ui.input_select("window", "Pooling window", _window_choices(O0, S0), selected="1"),
     ui.input_slider("year", "Year (last year of the window)", min=2008, max=2024, value=2019, step=1, sep="",
-                    animate=ui.AnimationOptions(interval=1800, loop=False)),
+                    animate=ui.AnimationOptions(interval=3000, loop=False)),
     ui.input_radio_buttons("dim", "Homology dimension", {"0": "H0: peaks (prominence)", "1": "H1: loops"}, selected="0", inline=False),
     ui.input_slider("min_pers", "Persistence threshold (log points)", min=0, max=3, value=0, step=0.05),
     ui.input_select("rule", "Peak rule (display only)", state.PEAK_RULES, selected=STORE.cfg["peak_rules"]["default"]),
