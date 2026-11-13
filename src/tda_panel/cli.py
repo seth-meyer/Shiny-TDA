@@ -179,5 +179,24 @@ def basins() -> None:
     cfg.path("reports", "basin_snapshots.md").write_text("\n".join(L), encoding="utf-8")
 
 
+@app.command("pairs")
+def pairs(bounds: bool = typer.Option(True, help="Also compute prominence with suppressed counts at 1 and at 4 (slower).")) -> None:
+    """Fixed peak-col pairs from the pre-period diagram and the pair panel for every year. No GUDHI needed."""
+    import pandas as pd
+    from . import fixed_pairs as fp
+    cfg = config_mod.load()
+    d = cfg.data / "derived" / "pairs"
+    d.mkdir(parents=True, exist_ok=True)
+    for g in [k for k, v in cfg["geographies"].items() if isinstance(v, dict)]:
+        tag = g.replace(":", "_")
+        P = fp.define_pairs(cfg, g)
+        P.to_parquet(d / f"fixed_pairs_{tag}.parquet", index=False)
+        panel = pd.concat([fp.pair_panel(cfg, g, P, w, bounds) for w in (1, 3)], ignore_index=True)
+        panel.to_parquet(d / f"pair_panel_{tag}.parquet", index=False)
+        a = panel[panel.window == 1]
+        typer.echo(f"{g}: {len(P)} pairs ({int(P.peak_ehe_county.sum())} with an EHE peak); panel {len(panel):,} rows; "
+                   f"pairing holds in {a.pairing_holds.mean():.0%} of annual pair-years")
+
+
 if __name__ == "__main__":
     app()

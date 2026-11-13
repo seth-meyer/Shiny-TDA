@@ -18,6 +18,8 @@ uv run tda-panel build-geo                            # Data/derived/geo/*, repo
 uv run tda-panel smooth                               # Data/derived/smoothed/*, reports/noise_report.md (~1.5 min)
 uv run tda-panel persist                              # Data/derived/diagrams/* (needs GUDHI; ~15 s)
 uv run tda-panel spike                                # reports/spike_prominence_ehe.md, reports/spike/*, maps (needs GUDHI)
+uv run tda-panel basins                               # Data/derived/basins/*, reports/basin_snapshots.md
+uv run tda-panel pairs                                # Data/derived/pairs/* (fixed pairs + pair panel)
 uv run pytest -q
 ```
 BYM2 (optional): `stan/bym2_censored.stan` via cmdstanpy, then `uv run tda-panel bym2-assemble`. The app arrives in Phase 6.

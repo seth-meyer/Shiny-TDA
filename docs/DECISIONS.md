@@ -208,3 +208,19 @@ Where to update later: the note at the top of `src/tda_panel/denominators.py` an
   pair-year in `pair_panel`; report every event-study estimate three ways — posterior-mean surface, all suppressed counts at 1,
   all at 4; a `col_published` indicator so the rejected restriction can be run as a robustness check without redefining pairs;
   peak–col graph distance per pair; parametric bootstrap of pair prominence (already in the Phase 5 plan).
+
+## 2026-11-12 — Phase 5a: fixed pairs and pair panel (Claude; flag any you disagree with)
+
+- **P5-a Definition.** Pairs = finite, non-zero-persistence H0 classes of the global-EB diagram for the 3-year window ending 2014
+  (2012–2014), peak not in a buffer. 451 national pairs (32 with an EHE peak), 6 for `state:06`. `tda-panel pairs`.
+- **P5-b Panel.** `pair_panel_<geo>.parquet` holds every pair in every year for annual surfaces (window 1, 2008–2024) and trailing
+  3-year surfaces (window 3, 2010–2024). Extra columns beyond §5: `peak_status`, `col_status`, `col_published`,
+  `peak_is_still_a_peak`, `prominence_sup1`, `prominence_sup4`, `treat_diff`, `D_*_any`, `window_straddles_start`, `window`.
+- **P5-c Treatment timing.** `ehe_start_year: 2020` (config): `post = year >= 2020`, `event_time = year − 2020`. Seth to confirm;
+  2020 is also the COVID regime, so the event study drops it by default and 2021 is the first usable post year.
+- **P5-d Facts to keep in view.** The fixed col is the current col in only 11% of annual pair-years (14% for EHE peaks; 26% on
+  3-year surfaces) — expected under D8, flagged by `pairing_holds`. EHE peaks remain peaks in 88–91% of years. For EHE pairs the
+  1-vs-4 suppression bounds move fixed-pair prominence by a median of only 0.04–0.07 log points: much smaller than the 0.7 seen in
+  the spike report, because there the col itself changed; here it is held fixed. Peak–col graph distance: 11 of 32 EHE pairs
+  are adjacent; DC–Jeff Davis is 52 steps, Orleans–Louisa 30, San Francisco–Armstrong 17.
+- **P5-e R sketch** `r/event_study_fixed_pairs.R` written, not run.

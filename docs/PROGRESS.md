@@ -29,30 +29,23 @@
   - [x] Seth's Gate 4 decisions (DECISIONS G4-a..c): toggles for small counties, watershed basin snapshots, fixed pairs kept
   - [x] basin snapshots for 2012–2014, 2016–2017, 2018–2019, 2022–2024 (`tda-panel basins`)
 - [ ] Phase 5 — Panel dynamics
+  - [x] 5a fixed pairs + pair panel with the G4-c mitigations (`tda-panel pairs`), R event-study sketch (not run)
+  - [ ] vineyards · distance matrices · parametric bootstrap · nerve-vs-flag and land-only robustness
 - [ ] Phase 6 — Shiny for Python app
 - [ ] Phase 7 — Docs and handoff
 
 ## Where we left off (2026-11-12)
-- Gate 4 decisions recorded with their accepted trade-offs (DECISIONS G4-a..c). Basin snapshots built for four windows.
-- 61 tests pass on the device shell (2 GUDHI modules skip there; they pass in the cloud workspace).
-- App: not started. Readiness assessment given to Seth 2026-11-12; waiting for his go and his choice of build order.
-- Phase 5 (vineyards, distances, fixed pairs + pair panel, bootstrap, robustness) has not started; three app tabs depend on it.
-
-## Memo to self — resume here
-1. Wait for Seth's go on the app / Phase 5 order. Recommended order given to him: (a) Phase 5a fixed pairs + pair panel with the
-   G4-c mitigations, (b) app core slice (Map <-> Diagram + Basins + Data & Noise) from existing artifacts, (c) rest of Phase 5,
-   (d) remaining tabs.
-2. `fixed_pairs.py`: pairs from eb_global w3 ending 2014; assert no overlap with 2016–2017; `pair_panel` columns per §5 plus
-   `peak_status`, `col_status`, `col_published`, `graph_distance`, and prominence under sup=1 / sup=4.
-3. App facts: Shiny/plotly/shinywidgets install in the device shell, but Claude cannot view the running app — Seth runs
-   `uv run shiny run app/app.py`. Build `app/plots.py` as pure figure builders with unit tests; smoke-test server logic headlessly.
-   Display GeoJSON: national 2.0 MB (3,101 features) — simplify or use a pre-rendered choropleth trace; state_06 84 kB.
-   Toggles (G4-a): none / pop >= 20k / pop >= 50k / expected >= 5; z as tooltip only.
-4. Cloud workspace for GUDHI/Stan: see the Phase 4 memo in git history (CmdStan build ~8 min; compile under /tmp; background mode).
+- Phase 5a done: 451 national fixed pairs (32 with an EHE peak), pair panel for annual and 3-year surfaces. 65 tests pass.
+- The fixed col is the current col in 11% of annual pair-years (by design; flagged). For EHE pairs the 1-vs-4 suppression bounds
+  move fixed-pair prominence by a median 0.04–0.07 log points.
+- `NEXT_CHAT_PROMPT.md` (project root) is the hand-off for a fresh chat: the app's core slice.
 
 ## Next action
-**Seth:** say "go" on the build order (or reorder it).
+**Seth:** open a new chat with `NEXT_CHAT_PROMPT.md` and the project folder connected. **Claude (new chat):** build the Phase 6
+core slice (Map <-> Diagram, Basins, Data & Noise), then stop for Seth's click-through.
 
 ## Open questions for Seth
-- Build order (above). Verify the prison-county identification? 1–4 rule vs AtlasPlus notes; EHE list visual check.
+- Confirm `ehe_start_year: 2020` for the event study (P5-c).
+- Run `Rscript r/event_study_fixed_pairs.R` when convenient (needs arrow, dplyr, fixest) and report whether it runs.
+- Verify the prison-county identification; 1–4 rule vs AtlasPlus notes; EHE list visual check.
 - `prominence.superlevel_h0` is yours; the Merge Tree tab and basin merging wait on it.
