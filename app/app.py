@@ -16,10 +16,9 @@ sys.path.insert(0, str(_APP.parent / "src"))                        # and `impor
 from shiny import App, reactive, render, ui  # noqa: E402
 
 import state  # noqa: E402
-from modules import basins, data_noise, event_study, map_diagram, placeholders, vineyard  # noqa: E402
+from modules import basins, data_noise, distances, event_study, map_diagram, merge_tree, methods, vineyard  # noqa: E402
 
 STORE = state.Store()
-GEO_LABELS = {"national_conus": "National (CONUS, CT as one vertex)", "state:06": "California + out-of-state buffer"}
 G0 = STORE.geo_ids[0]
 O0 = STORE.options(G0)
 S0 = STORE.cfg["smoothing"]["default"]
@@ -34,7 +33,7 @@ def _window_choices(opts: dict, sid: str) -> dict:
 
 
 sidebar = ui.sidebar(
-    ui.input_select("geo", "Geography", {g: GEO_LABELS.get(g, g) for g in STORE.geo_ids}, selected=G0),
+    ui.input_select("geo", "Geography", {g: state.geo_label(g) for g in STORE.geo_ids}, selected=G0),
     ui.input_select("indicator", "Indicator", state.INDICATOR_LABELS, selected="hiv_diagnoses"),
     ui.input_select("smoothing", "Smoothing", _smooth_choices(O0), selected=S0),
     ui.input_select("window", "Pooling window", _window_choices(O0, S0), selected="1"),
@@ -55,9 +54,10 @@ app_ui = ui.page_navbar(
     ui.nav_panel("Basins", basins.panel_ui("bas")),
     ui.nav_panel("Data & Noise", data_noise.panel_ui("dn")),
     ui.nav_panel("Vineyard", vineyard.panel_ui("vy")),
-    ui.nav_panel("Distances", placeholders.card("distances")),
+    ui.nav_panel("Distances", distances.panel_ui("ds")),
     ui.nav_panel("Event Study", event_study.panel_ui("es")),
-    ui.nav_panel("Merge Tree", placeholders.card("merge_tree")),
+    ui.nav_panel("Merge Tree", merge_tree.panel_ui("mt")),
+    ui.nav_panel("Methods", methods.panel_ui()),
     title="TDA-EHE",
     id="tab",
     sidebar=sidebar,
@@ -153,6 +153,8 @@ def server(input, output, session):
     data_noise.panel_server("dn", ctx=ctx)
     vineyard.panel_server("vy", ctx=ctx)
     event_study.panel_server("es", ctx=ctx)
+    distances.panel_server("ds", ctx=ctx)
+    merge_tree.panel_server("mt", ctx=ctx)
 
 
 app = App(app_ui, server)

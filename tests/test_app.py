@@ -361,3 +361,61 @@ def test_store_event_study_extras(store):
         j = w[w.test.isin(["pre", "post"])].merge(e[1], on=["spec", "test"], suffixes=("", "_r"))
         assert len(j) and np.allclose(j.stat, j.stat_r, rtol=1e-6)
     assert store.event_study_extras("state:06", 1) == {}
+
+
+# ---- distances, merge tree, methods tabs -------------------------------------------------------------------------------
+def test_distance_matrix_and_figures():
+    d = pd.DataFrame([(0, "bottleneck", a, b, abs(a - b) / 10) for a in (2018, 2019, 2021) for b in (2018, 2019, 2021) if a <= b]
+                     + [(1, "bottleneck", 2018, 2019, 0.5)], columns=["dim", "metric", "a", "b", "value"])
+    m = state.distance_matrix(d, 0, "bottleneck")
+    assert np.allclose(m.to_numpy(), m.to_numpy().T) and (np.diag(m) == 0).all() and m.loc[2021, 2018] == pytest.approx(0.3)
+    assert plots.distance_heatmap(m).data[0].type == "heatmap" and len(plots.distance_heatmap(None).data) == 0
+    fig = plots.consecutive_figure(d, 0, "bottleneck", floor=0.46, covid_years=[2020])
+    assert list(fig.data[0].x) == [2019] and list(fig.data[0].y) == [pytest.approx(0.1)]             # 2018 -> 2019 only: 2021 is not consecutive
+    assert any(s.type == "line" for s in fig.layout.shapes) and len(plots.consecutive_figure(None, 0, "bottleneck").data) == 0
+
+
+def test_tree_layout_and_figure():
+    c = state.filter_classes(classes())                                                              # A (essential), C dies at 1.5, the third at 0.9
+    tree = pd.DataFrame({"child_peak_fips": ["01005", "01001"], "parent_peak_fips": ["01003", "01005"], "merge_level": [1.5, 0.9],
+                         "col_fips": ["01001", "01007"]})
+    L = state.tree_layout(c, tree, 10)
+    assert sorted(L.x) == [0, 1, 2] and L.x[L.peak_fips == "01003"].iloc[0] == 0                     # the root is placed first
+    par = dict(zip(L.peak_fips, L.shown_parent))
+    assert par["01003"] is None and par["01005"] == "01003" and par["01001"] == "01005"
+    L2 = state.tree_layout(c, tree, 2)                                                               # the smallest class is dropped
+    assert len(L2) == 2 and "01001" not in set(L2.peak_fips)
+    skip = state.tree_layout(c[c.peak_fips != "01005"], tree, 10)                                    # hidden parent: link to the nearest shown ancestor
+    assert dict(zip(skip.peak_fips, skip.shown_parent))["01001"] == "01003"
+    L["parent_name"] = L.shown_parent.map(NAMES)
+    fig = plots.merge_tree_figure(L, "H0:01005")
+    assert [t.name for t in fig.data] == ["tree", "other peaks", "EHE county peak", "selected"]
+    ys = [y for y in fig.data[0].y if y is not None]
+    assert all(np.isfinite(ys)) and max(ys) == 3.0 and min(ys) < 0.9                                 # bars hang DOWN from the peaks; root to the floor
+    assert list(fig.data[3].y) == [2.0] and len(plots.merge_tree_figure(None).data) == 4
+
+
+def test_methods_math_is_protected_and_labels_are_generic():
+    from modules import methods
+    body, maths = methods.protect_math(r"Let $a_b = c^*$ and $$\sum_i x_i \tag{1}$$ then *done*.")
+    assert "$" not in body and len(maths) == 2 and "a_b = c^*" in maths[0] and maths[1].startswith('<span class="math">\\[')
+    page = methods.render(r"Let $a_b * c_d$ and *done*.")
+    assert "a_b * c_d" in page and "<em>done</em>" in page and "MATHPLACEHOLDER" not in page          # markdown never touched the formula
+    assert state.geo_label("state:06").startswith("CA") and state.geo_label("state:48").startswith("TX") and "National" in state.geo_label("national_conus")
+
+
+def test_store_distances_and_merge_tree(store):
+    d = store.distances("national_conus", "eb_global", 1, "hiv_diagnoses")
+    if d is None:
+        pytest.skip("run `tda-panel distances` first")
+    m = state.distance_matrix(d, 0, "bottleneck")
+    assert m.shape == (17, 17) and m.notna().all().all()
+    key = ("national_conus", "eb_global", 1, 2019, "hiv_diagnoses")
+    t = store.merge_tree(*key)
+    c = state.filter_classes(store.classes(*key, 0))
+    assert set(t.child_peak_fips) >= set(c.peak_fips[~c.essential])                                  # every finite class on display has a parent row
+    L = state.tree_layout(c, t, 40)
+    assert L.x.notna().all() and sorted(L.x) == list(range(40)) and L.shown_parent.isna().sum() == 1
+    fin = L[~L.essential]
+    birth = dict(zip(L.peak_fips, L.birth))
+    assert all(birth[q] >= b for q, b in zip(fin.shown_parent, fin.birth))                           # elder rule: a class merges into a higher peak

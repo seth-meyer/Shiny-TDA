@@ -99,6 +99,51 @@ def class_table(classes: pd.DataFrame) -> pd.DataFrame:
     })
 
 
+def geo_label(geo_id: str) -> str:
+    """Display name of a geography id: 'national_conus' or 'state:<2-digit FIPS>'."""
+    if geo_id == "national_conus":
+        return "National (CONUS, CT as one vertex)"
+    if geo_id.startswith("state:"):
+        return f"{USPS.get(geo_id[6:], geo_id[6:])}: state + out-of-state buffer"
+    return geo_id
+
+
+def distance_matrix(d: pd.DataFrame, dim: int, metric: str) -> pd.DataFrame:
+    """Symmetric year x year matrix from the stored upper triangle."""
+    x = d[(d.dim == dim) & (d.metric == metric)]
+    years = sorted(set(x.a) | set(x.b))
+    m = x.pivot(index="a", columns="b", values="value").reindex(index=years, columns=years)
+    return m.combine_first(m.T)
+
+
+def tree_layout(classes: pd.DataFrame, tree: pd.DataFrame, top_n: int) -> pd.DataFrame:
+    """Rows to draw for a merge tree: the top_n classes by persistence among `classes` (already filtered for display; H0),
+    each with the nearest DISPLAYED ancestor as `shown_parent`, the level at which it merges (`death`), and an x position
+    from a depth-first walk so that branches do not cross. The essential class is the root; it has no parent."""
+    c = classes[classes.dim == 0].sort_values("persistence", ascending=False).head(int(top_n)).copy()
+    shown = set(c.peak_fips)
+    parent = dict(zip(tree.child_peak_fips, tree.parent_peak_fips))
+
+    def up(p):
+        q = parent.get(p)
+        while q is not None and q not in shown:
+            q = parent.get(q)
+        return q
+
+    parents = [up(p) for p in c.peak_fips]                          # a Python list: a pandas column would turn None into NaN
+    c["shown_parent"] = pd.Series(parents, index=c.index, dtype=object)
+    kids: dict = {}
+    for p, q, lvl in zip(c.peak_fips, parents, c.death):
+        kids.setdefault(q, []).append((lvl, p))
+    order, stack = [], [p for _, p in sorted(kids.get(None, []), key=lambda t: -dict(zip(c.peak_fips, c.birth))[t[1]])][::-1]
+    while stack:                                                   # depth-first: a child is placed right after its parent's subtree start
+        p = stack.pop()
+        order.append(p)
+        stack += [k for _, k in sorted(kids.get(p, []))]           # lowest merge pushed first, so the highest merge is drawn nearest
+    c["x"] = c.peak_fips.map({p: i for i, p in enumerate(order)})
+    return c.sort_values("x").reset_index(drop=True)
+
+
 def vine_summary(v: pd.DataFrame) -> pd.DataFrame:
     """One row per vine: where it starts and ends, how long it lives, typical size, and how often its pairing changes.
     # R: v |> filter(present) |> group_by(vine_id) |> summarise(years = n(), median_prominence = median(persistence[is.finite(persistence)]), ...)"""
@@ -385,6 +430,41 @@ class Store:
                 out["boot"] = pd.read_parquet(f)
             return out
         return self._memo(("es_x", geo_id, window), load)
+
+    # ---- distances and merge trees (Phase 5) -----------------------------------------------------------------------
+    def distances(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:
+        """Year x year distances between diagrams for one family of surfaces (a <= b only), or None if not computed."""
+        def load():
+            f = self.derived / "distances" / f"distances_{tag(geo_id)}_{sid}_w{window}.parquet"
+            if not f.exists():
+                return None
+            d = pd.read_parquet(f)
+            return d[d.indicator == indicator].reset_index(drop=True)
+        return self._memo(("dist", geo_id, sid, window, indicator), load)
+
+    def robustness(self, geo_id: str) -> pd.DataFrame | None:
+        def load():
+            f = self.derived / "distances" / f"robustness_complex_{tag(geo_id)}.parquet"
+            return pd.read_parquet(f) if f.exists() else None
+        return self._memo(("rob", geo_id), load)
+
+    def noise_floor(self, geo_id: str, window: int) -> float | None:
+        """Median H0 bottleneck distance from a parametric-bootstrap replicate to the point estimate of the same year
+        (annual global-EB diagnoses surface; None where the bootstrap was not run)."""
+        def load():
+            f = self.derived / "bootstrap" / f"boot_distance_{tag(geo_id)}_w{window}.parquet"
+            return float(pd.read_parquet(f).bottleneck_h0.median()) if f.exists() else None
+        return self._memo(("floor", geo_id, window), load)
+
+    def merge_tree(self, geo_id: str, sid: str, window: int, year: int, indicator: str) -> pd.DataFrame | None:
+        """Merge-tree rows of one surface: child_peak_fips, parent_peak_fips, merge_level, col_fips."""
+        def load():
+            f = self.derived / "merge_trees" / f"merge_trees_{tag(geo_id)}_{sid}_w{window}.parquet"
+            if not f.exists():
+                return None
+            t = self._memo(("mt_all", geo_id, sid, window), lambda: pd.read_parquet(f))
+            return t[(t.year == year) & (t.indicator == indicator)].reset_index(drop=True)
+        return self._memo(("mt", geo_id, sid, window, year, indicator), load)
 
     # ---- noise -----------------------------------------------------------------------------------------------------
     def noise_by_year(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:

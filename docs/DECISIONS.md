@@ -363,3 +363,29 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   estimates (use the spreads, not the means); it carries no uncertainty beyond count noise.
 - GUDHI call convention: `bottleneck_distance` needs points above the diagonal, so the stored (birth, death) columns are
   swapped for the call (a reflection; no value is negated). Passing them unswapped returns 0.
+
+## 2026-11-13 — Phases 5, 6 and 7 closed (Claude, at Seth's request; flag any you disagree with)
+
+- Seth: **P5-p and P5-q accepted.** The chapter is to be written as a descriptive topology of hotspots with an honest null
+  on prominence (`Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md`).
+- **P5-r Distances** (`tda-panel distances`, needs GUDHI): year x year, H0 and H1, bottleneck and 2-Wasserstein (L-infinity
+  ground metric) between finite classes in centered coordinates; the essential H0 class compared separately
+  (`essential_shift`). Stored for a <= b only. **State x state distances are not computed:** one state exists. National,
+  annual, H0: median bottleneck between consecutive years 0.39 against a count-noise floor of 0.46; 13 of 16 steps are at or
+  below the floor.
+- **P5-s Robustness to the complex** (same command): flag complex instead of the nerve (30 more triangles nationally): H0
+  identical in every year, H1 median bottleneck 0.12 (max 0.48). Rook graph (352 point-contact edges dropped; the
+  minimum-shared-boundary rule at threshold zero): H0 median 0.14 (max 0.36), H1 0.24 (max 0.60). The choice of complex moves
+  the diagram less than count noise does. Positive length thresholds from the Census adjacency file's Length field were not
+  run. Phase 5's "land-only" variant was not run either: the nerve is already built on land polygons.
+- GUDHI returns a denormal (about 1e-308), not 0, for the bottleneck distance of identical diagrams; `distances.distance` clamps
+  values below 1e-12 to 0.
+- **P6-h Distances tab:** heat map of every pair of years, each year against the year before with the noise floor drawn, and
+  the robustness table. **P6-i Merge Tree tab:** the top-N classes on display as a dendrogram hanging from the peaks; a class
+  whose parent is hidden is linked to its nearest displayed ancestor; not linked to a map. **P6-j Methods tab:** renders
+  `docs/METHODS.md`; formulas are protected from the markdown renderer and typeset by MathJax from a CDN (raw TeX offline).
+- **P6-k Geography labels are generic** (`state.geo_label`: USPS code from the FIPS). The app needs no change for a new state.
+- **P7-a Guides** in `Guides/`: continuance manual (how to add a state; updated after every message that changes the project),
+  economist's guide, memo to Adams, topology study map, proposal. External links marked as checked or unchecked in each file.
+- **P7-b `docs/METHODS.md` completed:** section 1 (the nerve), section 6 (fixed pairs, event study, both bootstraps), 6a
+  (vineyards), 6b (distances and the noise floor). `README.md` rewritten.

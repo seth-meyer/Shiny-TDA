@@ -264,5 +264,30 @@ def bootstrap(b: int = typer.Option(0, help="replicates; 0 = config bootstrap.B"
                f"median bottleneck distance to the point estimate {dist.bottleneck_h0.median():.3f}")
 
 
+@app.command("distances")
+def distances() -> None:
+    """Year x year distances between diagrams (H0, H1; bottleneck, 2-Wasserstein) and robustness to the complex. Needs GUDHI."""
+    import pandas as pd
+    from . import distances as ds
+    cfg = config_mod.load()
+    d = cfg.data / "derived" / "distances"
+    d.mkdir(parents=True, exist_ok=True)
+    tables, robust = {}, {}
+    for g in [k for k, v in cfg["geographies"].items() if isinstance(v, dict)]:
+        tag = g.replace(":", "_")
+        for sid in ("eb_global", "eb_local"):
+            for w in cfg["years"]["pooling_windows"]:
+                t = ds.year_year(cfg, g, sid, w)
+                t.to_parquet(d / f"distances_{tag}_{sid}_w{w}.parquet", index=False)
+                tables[(g, sid, w)] = t
+                typer.echo(f"{g} {sid} w{w}: {len(t):,} rows")
+        robust[g] = ds.robustness(cfg, g)
+        robust[g].to_parquet(d / f"robustness_complex_{tag}.parquet", index=False)
+    f = cfg.data / "derived" / "bootstrap" / "boot_distance_national_conus_w1.parquet"
+    floor = float(pd.read_parquet(f).bottleneck_h0.median()) if f.exists() else None
+    cfg.path("reports", "distances.md").write_text(ds.report(cfg, tables, robust, floor), encoding="utf-8")
+    typer.echo("wrote reports/distances.md")
+
+
 if __name__ == "__main__":
     app()

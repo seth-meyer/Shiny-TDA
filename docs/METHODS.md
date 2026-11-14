@@ -1,10 +1,43 @@
 # Methods
 
-Status: sections 2–5 are complete. Section 1 (the nerve) and section 6 (fixed pairs) are written in the phases that finish them;
-their specification is in `docs/BUILD_PROMPT.md` §3.
+Status: complete for v1 (2026-11-13). Every result quoted here is produced by a tested command; numbers are for
+`national_conus`, HIV diagnoses, global EB unless stated.
 
-Contents: 1 Complex *(pending, Phase 7)* · **2 H0, prominence and the merge tree** · **3 Invariance** · **4 Linear response** ·
-**5 Small-area noise and empirical Bayes** · 6 Fixed pairs *(pending, Phase 5)* · 7 Prior art · 8 Open questions · 9 Future work.
+Contents: **1 The complex** · **2 H0, prominence and the merge tree** · **3 Invariance** · **4 Linear response** ·
+**5 Small-area noise and empirical Bayes** · **6 Fixed pairs, the event study and its inference** · **6a Vineyards** ·
+**6b Distances and the noise floor** · 7 Prior art · 8 Open questions · 9 Future work.
+
+---
+
+## 1. The complex: the nerve of the counties
+
+**Definition.** Let $U_1,\dots,U_n$ be the closed county polygons. Their nerve $\mathcal N$ has vertex set $\{1,\dots,n\}$ and
+a simplex $\sigma\subseteq\{1,\dots,n\}$ whenever $\bigcap_{i\in\sigma}U_i\neq\emptyset$. We keep simplices of dimension $\le 2$:
+an edge $\{i,j\}$ when two counties touch (along a line or at a point), a triangle $\{i,j,k\}$ when three share a point.
+
+**Why the nerve (D4).** *Nerve lemma:* if every non-empty finite intersection of the $U_i$ is contractible, then
+$\mathcal N\simeq\bigcup_iU_i$. Counties are (unions of) closed discs and they tile the land, so the nerve has the homotopy type
+of the land area: $\beta_0=1$ for a connected geography and $\beta_1=$ the number of holes in it. Both geographies give
+$\beta=(1,0)$ (`complexes.betti_numbers`, a rank computation over $\mathbb Z/2$ that needs no GUDHI). The hypothesis fails for
+69 county pairs whose intersection is disconnected (two separate boundary segments); the effect on $\beta$ is nil here, and
+bounding it in general is an open item (§8).
+
+**Flag complex, for comparison.** The flag (clique) complex of the adjacency graph fills every 3-clique. Three counties can be
+pairwise adjacent with empty triple intersection (they surround water or excluded land); the flag complex fills that triangle
+and the nerve does not. Nationally: 6,316 flag triangles against 6,286 nerve triangles. H0 depends only on the 1-skeleton, so
+it is identical under both; H1 is not (§6b).
+
+**Point contacts.** 352 of the 9,208 national edges join counties that meet only at a point (queen contiguity). Dropping
+them gives the "rook" graph, the zero-threshold case of a minimum-shared-boundary rule. Effect on the diagrams: §6b.
+
+**Connecticut.** Its county panel is unusable (planning regions replaced counties), so its eight counties are collapsed to one
+supervertex. Collapsing a contractible subcomplex to a point is a homotopy equivalence, so $\beta$ is unchanged; what is lost
+is any class with a peak or col inside Connecticut.
+
+**State geographies (D11).** A state alone would make every border county an edge of the world. `state:XX` therefore adds
+the out-of-state neighbours of its counties as a buffer, plus any outside county entirely enclosed by members (otherwise the
+buffer itself would create a hole, a spurious $H_1$ class). Buffer vertices take part in the filtration; classes whose peak is
+a buffer vertex are not reported.
 
 ---
 
@@ -199,6 +232,90 @@ moments are degenerate and the unit uses the global prior (`local_fallback = Tru
 
 ---
 
+## 6. Fixed pairs, the event study and its inference
+
+**Pairs (D8, P5-a).** Let $\mathcal P$ be the finite, non-zero-persistence $H_0$ classes of the diagram of the 2012–2014 pooled
+surface, peak not in a buffer. Each is a pair $p=(v_p,c_p)$ of a peak and its col. $|\mathcal P|=451$; 29 have an EHE peak and
+an untreated col. The window is disjoint from the 2016–2017 selection years by construction (asserted in code and in a test).
+The pairs are then **held fixed**: for every year $t$,
+$$y_{pt}=f_t(v_p)-f_t(c_p),$$
+whether or not $v_p$ is still a peak or $c_p$ its col in year $t$. Under §4, while the pairing holds, $y_{pt}$ is the class's
+prominence. It holds in 11% of annual pair-years; elsewhere $y_{pt}$ is still a well-defined contrast between two fixed
+counties, and may be negative.
+
+**Model.** With $D_p=\mathbf 1[v_p\text{ EHE}]-\mathbf 1[c_p\text{ EHE}]\in\{0,1\}$, event time $k=t-2020$, reference $k=-1$:
+$$y_{pt}=a_p+g_t+\sum_{k\ne-1}\beta_k\,\mathbf 1[t-2020=k]\,D_p+e_{pt}.$$
+2020 is dropped (D9). Because $y=f(v)-f(c)$ exactly and the regressors are the same,
+$$\hat\beta_k(y)=\hat\beta_k\big(f(v)\big)-\hat\beta_k\big(f(c)\big)$$
+in any common sample (OLS is linear in the outcome). The script verifies this to $4\times10^{-15}$.
+
+**Estimation.** On a balanced panel the two-way within transformation is exact:
+$\tilde z_{pt}=z_{pt}-\bar z_{p\cdot}-\bar z_{\cdot t}+\bar z_{\cdot\cdot}$; then $\hat\beta=(\tilde X'\tilde X)^{-1}\tilde X'\tilde y$.
+Cluster-robust covariance (CR1), clusters $g$ = state of the peak:
+$$\hat V=c\,(\tilde X'\tilde X)^{-1}\Big(\sum_g\tilde X_g'\hat u_g\hat u_g'\tilde X_g\Big)(\tilde X'\tilde X)^{-1},\qquad
+c=\frac{G}{G-1}\cdot\frac{n-1}{n-K-T},$$
+with $K$ slope coefficients and $T$ year effects counted and the pair effects not (they are nested in the clusters). This is
+fixest's default, and `inference.fit` reproduces fixest's estimates to $10^{-13}$ and its standard errors exactly (tested).
+
+**A saturated event study does not respond to trimming the pre-period.** Each $\hat\beta_k$ is a difference-in-differences
+between year $k$ and the reference year. Dropping other years leaves it unchanged on a balanced panel. Restricting to 2012
+onward (P5-n) therefore cannot change the post coefficients (the post $F$ is 5.08 in both); it only removes pre coefficients
+from the pre-trend test.
+
+**Wild cluster restricted bootstrap (P5-p).** For $H_0:\beta_S=0$ and the statistic $W=\hat\beta_S'\hat V_{SS}^{-1}\hat\beta_S/|S|$:
+1. Fit the model with $H_0$ imposed (regress $\tilde y$ on $\tilde X_{-S}$); keep fitted values $\tilde y^0$ and residuals $\tilde u^0$.
+2. Draw $w_g\in\{-1,+1\}$ with equal probability, one per cluster. Set $y^*=\tilde y^0+w_{g(p)}\tilde u^0$ and re-apply the within
+   transformation (the reweighted residuals are no longer year-demeaned).
+3. Re-estimate the unrestricted model on $y^*$, with its own $\hat V^*$; compute $W^*$.
+4. $p=\Pr^*(W^*\ge W)$ over 9,999 draws.
+Imposing the null and studentising are what give the procedure good size with few treated clusters (Cameron, Gelbach & Miller
+2008). Here 18 of 47 clusters contain a treated pair.
+
+**Results** (pre-trend / post, wild $p$): prominence 0.081 / 0.59; suppressed counts at 1: 0.074 / 0.62; at 4: 0.051 / 0.60;
+col published 0.87 / 0.80; adjacent pairs 0.26 / 0.62; $f(\text{peak})$ <0.0001 / 0.0098; $f(\text{col})$ 0.22 / 0.65;
+$f(\text{peak})$ from 2012: 0.0082 / 0.0095. Analytic $p$-values for the prominence pre-trend were 0.0001–0.0003: the difference is
+the over-rejection of CR1 with few treated clusters.
+
+**Parametric bootstrap (P5-q).** For each available cell draw $y^*\sim\text{Poisson}(n\hat\theta)$, replace a draw in $\{1,\dots,4\}$ by the
+censored interval $[1,4]$ (the publication rule), re-estimate the prior by censored ML, re-smooth, recompute $H_0$. From
+$B=200$ replicates: sd of fixed-pair prominence (median 0.42; EHE pairs 0.29); for EHE pairs sd of $f(\text{peak})$ 0.06 and of
+$f(\text{col})$ 0.28; sd of an event-study coefficient from count noise alone 0.083 (prominence), 0.029 ($f$(peak)), 0.079
+($f$(col)), against a median clustered se of 0.099. So roughly $(0.083/0.099)^2\approx 0.7$ of a prominence coefficient's
+sampling variance is count noise and suppression, almost all of it at the col. The replicates resample around $\hat\theta$, which
+is already shrunk, and are shrunk again: their means are not centred on the estimates, and only their spreads are used.
+
+**Reading.** No post-2020 effect on prominence is detectable; the interval is wide enough to include both zero and a decline
+of about 30%. $f(\text{peak})$ falls after 2020 but fails pre-trends, on 2008–2011 and still from 2012. Nothing here corrects for
+regression to the mean or for the selection of pairs by the outcome surface.
+
+## 6a. Vineyards
+
+Classes of consecutive years are matched (P5-f, P5-g): (i) identity of the peak county; (ii) among the leftovers, the optimal
+partial matching for the cost $\max(|b-b'|,|d-d'|)$ on centered coordinates, with unmatched points sent to the diagonal at cost
+$(b-d)/2$, admissible only for peaks at graph distance $\le 2$. The second step is the 1-Wasserstein matching with the
+$L^\infty$ ground metric, solved exactly as an assignment problem on the $(m+k)\times(m+k)$ augmented matrix. Events: birth,
+death, peak shift (matched in step ii), col switch, parent switch (the parent is the elder peak in the merge tree, §2).
+A true vineyard (Cohen-Steiner, Edelsbrunner & Morozov 2006) follows a continuous family $f_t$ and updates the pairing at
+each transposition; with annual data there is no such family, and this matching is a discrete substitute, not the same object.
+
+## 6b. Distances and the noise floor
+
+For diagrams $A,B$ (finite classes, centered), with $\Gamma$ the partial matchings and unmatched points sent to the diagonal:
+$$d_B(A,B)=\min_{\gamma\in\Gamma}\max_{a}\|a-\gamma(a)\|_\infty,\qquad W_2(A,B)=\Big(\min_{\gamma\in\Gamma}\sum_a\|a-\gamma(a)\|_\infty^2\Big)^{1/2}.$$
+The essential $H_0$ class is compared separately by $|b-b'|$. **Stability** gives $d_B(\mathrm{Dgm}f,\mathrm{Dgm}g)\le\|f-g\|_\infty$.
+A common shift is not a small perturbation in this metric: once it exceeds half a class's persistence the class is cheaper to
+send to the diagonal, so distances between uncentered diagrams saturate and mean nothing. Hence centering (D6).
+
+**Noise floor.** $\phi=\operatorname{median}_{b,t}\,d_B(\mathrm{Dgm}f_t^{*b},\mathrm{Dgm}f_t)$ over bootstrap replicates $b$ and years $t$: 0.46
+(5–95%: 0.35–0.72). Median $d_B$ between consecutive years: 0.39; 13 of 16 steps are $\le\phi$. Median prominence: about 0.4.
+Year-to-year movement of the national annual $H_0$ diagram is mostly within count noise.
+
+**Robustness to the complex** (annual; bottleneck distance from the nerve diagram, median over years / maximum): flag complex
+$H_0$ 0 / 0 (as it must be), $H_1$ 0.12 / 0.48; rook graph $H_0$ 0.14 / 0.36, $H_1$ 0.24 / 0.60. The choice of complex moves the
+diagram by less than count noise does.
+
+---
+
 ## 7. Prior art
 
 - Hickok, Needell & Porter (2022), arXiv:2107.09188 — vineyards on LA-neighbourhood COVID case rates; NYC vaccination by ZIP.
@@ -206,7 +323,7 @@ moments are degenerate and the unit uses the global prior (`local_fallback = Tru
 - Lee & Kim (2026), arXiv:2603.02289 — doubly robust topological treatment effects with silhouettes, for many i.i.d. shapes.
 - Marshall (1991), JRSS-C — empirical-Bayes disease mapping. Riebler et al. (2016) — BYM2.
 - Cohen-Steiner, Edelsbrunner & Harer (2007) — stability. Cohen-Steiner, Edelsbrunner & Morozov (2006) — vineyards.
-- Dube, Lester & Reich (2010) — contiguous county-pair designs.
+- Dube, Lester & Reich (2010) — contiguous county-pair designs. Cameron, Gelbach & Miller (2008) — wild cluster bootstrap.
 
 ## 8. Open questions
 

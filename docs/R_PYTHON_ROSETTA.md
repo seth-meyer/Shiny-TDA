@@ -122,3 +122,16 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Parallel map | `parallel::mclapply(jobs, f, mc.cores = 2)` | `multiprocessing.Pool(2).imap_unordered(f, jobs)` |
 | Tensor contraction | nested `crossprod()` / `apply()` | `np.einsum("ptk,ptb->bk", X, Y)` |
 | Save / resume intermediate results | `saveRDS()` per replicate | `np.savez_compressed()` per replicate |
+
+## Added at the close of Phases 5-7
+
+| Task | R | Python |
+|---|---|---|
+| Bottleneck distance | `TDA::bottleneck(D1, D2, dimension = 0)` | `gudhi.bottleneck_distance(A, B)` (points must have x <= y: swap our columns) |
+| Wasserstein distance | `TDA::wasserstein(D1, D2, p = 2, dimension = 0)` | `gudhi.wasserstein.wasserstein_distance(A, B, order=2, internal_p=np.inf)` |
+| Long table to symmetric matrix | `xtabs(value ~ a + b)` then `m + t(m)` | `d.pivot(index="a", columns="b", values="value")` then `m.combine_first(m.T)` |
+| Heat map | `ggplot(d, aes(b, a, fill = value)) + geom_tile()` | `go.Heatmap(z=m.to_numpy(), x=m.columns, y=m.index)` |
+| Depth-first walk of a tree | recursion over `split(child, parent)` | an explicit stack: `while stack: p = stack.pop(); stack += children[p]` |
+| Regex with a replacement function | `stringr::str_replace_all(x, pattern, function(m) ...)` | `re.compile(pattern).sub(lambda m: ..., x)` |
+| Render markdown in Shiny | `shiny::includeMarkdown()` + `withMathJax()` | `ui.markdown(text)`; formulas protected first (`modules/methods.py`) |
+| Keep None out of NaN | lists keep `NULL`; data-frame columns coerce to `NA` | keep keys in a Python list or an `object` Series; a float column turns `None` into `NaN` |

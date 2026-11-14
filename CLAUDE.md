@@ -80,13 +80,14 @@ Data/{reference,interim,derived/...}
 src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
                       filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
 r/                    smooth_bym2.R  event_study_fixed_pairs.R
-app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,vineyard,event_study,placeholders}.py
+app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,vineyard,distances,event_study,merge_tree,methods}.py
 scripts/inventory_atlasplus.py   reports/   tests/
 docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGRESS R_PYTHON_ROSETTA
+Guides/               01_CONTINUANCE_MANUAL (how to add a state) 02_ECONOMISTS_GUIDE 03_MEMO_TO_ADAMS 04_TOPOLOGY_BASICS 05_PROPOSAL
 ```
 
 ## 7. Phases
-0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find implemented by Claude 2026-11-13) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (5a pairs, 5b merge trees + vineyards, 5c bootstraps done; distances and robustness left) · 6 Shiny app (core slice, Vineyard and Event Study tabs) · 7 docs/handoff. Checklist: `docs/PROGRESS.md`.
+0 setup + inventory (done) · 1 panel + geography (done) · 2 smoothing + noise (done; BYM2 unrun) · 3 persistence core (done; union-find implemented by Claude 2026-11-13) · 4 spike report (done; Gate 4 decisions in DECISIONS G4-a..c) · 5 panel dynamics (done) · 6 Shiny app (done: 8 tabs) · 7 docs/handoff (done; v1 complete 2026-11-13). Checklist: `docs/PROGRESS.md`.
 
 ## 8. Session protocol
 **Start:** read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`; run `pytest -q`; report in ≤5 lines
@@ -94,3 +95,5 @@ docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGR
 **End:** update `docs/PROGRESS.md` (Where we left off: 2–4 bullets · **Next action: exactly one**, startable in <30 min ·
 Open questions for Seth), then commit.
 **Decision changes:** dated entry in `docs/DECISIONS.md` with the reason.
+**Continuance manual (binding):** after every message that changes the project, update `Guides/01_CONTINUANCE_MANUAL.md`:
+one line in its Log, and its "Where to pick up" section rewritten so it is true. Adding a state: follow that manual, then update its state table.

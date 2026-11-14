@@ -443,3 +443,80 @@ def event_study_figure(coefs: pd.DataFrame | None, specs: list[str], ref_year: i
     fig.add_vline(x=start_year - 0.5, line=dict(color=INK, width=1, dash="dot"))
     return fig
 
+
+# ---- distances -------------------------------------------------------------------------------------------------------
+def distance_heatmap(m: pd.DataFrame | None, title: str = "distance", message: str = "No distances stored for this surface.", height: int = 480) -> go.Figure:
+    """Year x year heat map of a symmetric distance matrix (one hue, light = close)."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=50, r=10, t=10, b=45), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE)
+    if m is None or m.empty:
+        fig.add_annotation(text=message, showarrow=False, xref="paper", yref="paper", x=0.5, y=0.5, font=dict(color=MUTED))
+        return fig
+    fig.add_trace(go.Heatmap(z=m.to_numpy(), x=list(m.columns), y=list(m.index), colorscale=_scale(SEQ), xgap=1, ygap=1,
+                             colorbar=dict(thickness=12, title=dict(text=title)),
+                             hovertemplate="%{y} vs %{x}: %{z:.3f}<extra></extra>"))
+    fig.update_xaxes(dtick=1, side="bottom")
+    fig.update_yaxes(dtick=1, autorange="reversed", scaleanchor="x")
+    return fig
+
+
+def consecutive_figure(d: pd.DataFrame | None, dim: int, metric: str, floor: float | None = None, covid_years=(), window: int = 1,
+                       height: int = 480) -> go.Figure:
+    """Distance from each year's diagram to the previous year's, with the bootstrap noise floor as a reference line."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=55, r=10, t=10, b=45), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE, showlegend=False,
+                      xaxis=dict(title_text="year (distance to the year before)", dtick=1, linecolor="#c3c2b7"),
+                      yaxis=dict(title_text="distance (log points)", gridcolor=GRID, rangemode="tozero"))
+    if d is None or d.empty:
+        return fig
+    x = d[(d.dim == dim) & (d.metric == metric) & (d.b - d.a == 1)].sort_values("b")
+    fig.add_trace(go.Bar(x=x.b.tolist(), y=x.value.tolist(), marker=dict(color=C_OTHER), hovertemplate="%{x}: %{y:.3f}<extra></extra>"))
+    for cy in covid_years:                                           # steps into and out of any window containing a regime year
+        fig.add_vrect(x0=cy - 0.5, x1=cy + window + 0.5, fillcolor="#eda100", opacity=0.12, line_width=0, layer="below")
+    if floor is not None:
+        fig.add_hline(y=floor, line=dict(color=C_SELECT, width=1.5, dash="dash"), annotation_text=f"count-noise floor {floor:.2f}",
+                      annotation_font_color=C_SELECT, annotation_position="top left")
+    return fig
+
+
+# ---- merge tree ------------------------------------------------------------------------------------------------------
+def merge_tree_figure(layout: pd.DataFrame | None, selected: str | None = None, message: str = "No merge tree stored for this surface.",
+                      height: int = 560) -> go.Figure:
+    """Merge tree of the superlevel filtration, drawn like a dendrogram hanging from the peaks. Each class is a vertical bar
+    from its birth f(peak) DOWN to the level where it merges (its death, f(col)); a horizontal link at that level joins it to
+    the bar of the peak it merges into. The root (the essential class) runs to the bottom of the plot.
+    Traces: 0 the bars and links, 1 other peaks, 2 EHE county peaks (customdata = class_id), 3 the selected class."""
+    fig = go.Figure()
+    fig.update_layout(height=height, margin=dict(l=55, r=10, t=10, b=30), paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
+                      legend=dict(orientation="h", y=-0.06, yanchor="top", x=0), hovermode="closest",
+                      xaxis=dict(visible=False), yaxis=dict(title_text="f = log smoothed rate per 100,000", gridcolor=GRID, zeroline=False))
+    if layout is None or layout.empty:
+        for nme in ("tree", "other peaks", "EHE county peak", "selected"):
+            fig.add_trace(go.Scatter(x=[], y=[], name=nme))
+        fig.add_annotation(text=message if layout is None else "No classes pass the current filters.", showarrow=False, xref="paper",
+                           yref="paper", x=0.5, y=0.5, font=dict(color=MUTED))
+        return fig
+    L = layout
+    finite = L.death[np.isfinite(L.death)]
+    floor = (float(finite.min()) if len(finite) else float(L.birth.min())) - 0.25
+    bottom = np.where(np.isfinite(L.death), L.death, floor)
+    xpos = dict(zip(L.peak_fips, L.x))
+    xs, ys = [], []
+    for x, b, d, par in zip(L.x, L.birth, bottom, L.shown_parent):
+        xs += [x, x, None]
+        ys += [b, d, None]
+        if isinstance(par, str) and par in xpos:
+            xs += [x, xpos[par], None]
+            ys += [d, d, None]
+    fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=MUTED, width=1.3), hoverinfo="skip", name="tree"))
+    hover = np.array([f"<b>{p}</b><br>born at f = {b:.3f}<br>" + ("essential: never merges" if e else f"merges at f = {d:.3f} (col {c}) into {q}<br>prominence {pe:.3f}")
+                      for p, b, e, d, c, q, pe in zip(L.peak, L.birth, L.essential, L.death, L.col.fillna("—"), L.parent_name.fillna("—"), L.persistence)], dtype=object)
+    ehe = L.ehe_county.to_numpy(dtype=bool)
+    for mask, nme, color in ((~ehe, "other peaks", C_OTHER), (ehe, "EHE county peak", C_EHE)):
+        fig.add_trace(go.Scatter(x=L.x[mask].tolist(), y=L.birth[mask].tolist(), mode="markers", name=nme, customdata=L.class_id[mask].tolist(),
+                                 hovertext=hover[mask].tolist(), hovertemplate="%{hovertext}<extra></extra>", marker=dict(size=9, color=color)))
+    s = L[L.class_id == selected] if selected is not None else L.iloc[:0]
+    fig.add_trace(go.Scatter(x=s.x.tolist(), y=s.birth.tolist(), mode="markers", name="selected", hoverinfo="skip",
+                             marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(color=INK, width=2.5))))
+    return fig
+
