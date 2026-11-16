@@ -30,7 +30,8 @@ def state_choices(store) -> dict:
     if "national_conus" in store.geo_ids:
         ch[NATIONAL] = "National (lower 48)"
     for st, src in store.basin_states().items():
-        ch[st] = f"{state.STATE_NAMES.get(st, st)} ({state.USPS.get(st, st)})" + (" · state + buffer built" if src["own"] else "")
+        note = {"11": " · one county", "09": " · one supervertex"}.get(st, "") + ("" if src["own"] else " · national basins only")
+        ch[st] = f"{state.STATE_NAMES.get(st, st)} ({state.USPS.get(st, st)})" + note
     return ch
 
 
@@ -234,6 +235,12 @@ def panel_server(input, output, session, ctx):
 
     @render.ui
     def summary():
+        out = summary_text()
+        w, y = (int(x) for x in input.snap().split("|"))
+        flag = store.prior_flag(geo_id(), w, y, "hiv_diagnoses")
+        return out if flag is None else ui.TagList(ui.div(flag, class_="text-danger small"), out)
+
+    def summary_text():
         s, v = snap(), view()
         if s is None:
             return ui.span(f"No basin snapshots are stored for {state.SMOOTH_LABELS.get(root.smoothing(), root.smoothing())} (EB surfaces only).",

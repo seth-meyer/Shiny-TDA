@@ -1,0 +1,4 @@
+from,to,share_counties_same_basin_peak,share_pop_same_basin_peak,peaks_from,peaks_to,peaks_in_both
+2014,2017,0.46875,0.8779709224979565,3,4,1
+2017,2019,0.453125,0.8087551042104241,4,5,2
+2019,2024,0.453125,0.8174670833607903,5,4,1

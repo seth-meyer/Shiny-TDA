@@ -124,6 +124,10 @@ def geo_label(geo_id: str) -> str:
     """Display name of a geography id: 'national_conus' or 'state:<2-digit FIPS>'."""
     if geo_id == "national_conus":
         return "National (CONUS, CT as one vertex)"
+    if geo_id == "state:11":
+        return "DC: one county (quasi-state) + out-of-state buffer"          # S-c
+    if geo_id == "state:09":
+        return "CT: one supervertex + out-of-state buffer"                    # G0-3, S-b
     if geo_id.startswith("state:"):
         return f"{USPS.get(geo_id[6:], geo_id[6:])}: state + out-of-state buffer"
     parent, st = split_clip(geo_id)
@@ -381,11 +385,12 @@ class Store:
             h["peak"], h["col"] = h.peak_fips.map(g.names), h.col_fips.map(g.names)
             h["birth_c"], h["death_c"] = h.birth - h.f_median, h.death - h.f_median     # year-centered values (D6)
             h["peak_rate_per100k"] = np.exp(h.birth)
-            h["peak_pop13"], h["peak_expected"] = h.peak_fips.map(s.pop13), h.peak_fips.map(s.expected_count)
-            h["peak_cases_lo"], h["peak_cases_hi"] = h.peak_fips.map(s.cases_lo), h.peak_fips.map(s.cases_hi)
+            num = lambda col, by="peak_fips": h[by].map(s[col]).astype(float)   # astype: .map on an empty Series is str-typed (state:09)
+            h["peak_pop13"], h["peak_expected"] = num("pop13"), num("expected_count")
+            h["peak_cases_lo"], h["peak_cases_hi"] = num("cases_lo"), num("cases_hi")
             h["peak_status"], h["col_status"] = h.birth_status, h.death_status
             if dim == 0:   # z = prominence / posterior sd of f(peak) - f(col), treating the two as independent (as in spike.h0_table)
-                h["z"] = h.persistence / np.sqrt(h.peak_fips.map(s.sd_f) ** 2 + h.col_fips.map(s.sd_f).fillna(0) ** 2)
+                h["z"] = h.persistence / np.sqrt(num("sd_f") ** 2 + num("sd_f", "col_fips").fillna(0) ** 2)
             else:
                 h["z"] = np.nan
             h["ehe_county"] = h.peak_fips.map(s.ehe_county).astype(bool)
@@ -402,6 +407,26 @@ class Store:
         centered by (`f_median` in the diagram table), so the map and the diagram share one zero."""
         s = self.surface(geo_id, sid, window, year, indicator)
         return float(s.f[~s.is_buffer.to_numpy(dtype=bool)].median())
+
+    # ---- EB prior fit diagnostics -----------------------------------------------------------------------------------
+    def prior_flag(self, geo_id: str, window: int, year: int, indicator: str) -> str | None:
+        """A warning when the EB prior fit behind this surface hit its bound (prior variance 0: the surface is flat up to
+        count noise, so its peaks and basins are tie-breaking artifacts) or did not converge; None when the fit is clean.
+        # R: dplyr::filter(priors, window == w, year == y, indicator == ind, !converged | at_bound)"""
+        parent, _ = split_clip(geo_id)
+
+        def load():
+            f = self.derived / "smoothed" / f"priors_w{window}_{tag(parent)}.parquet"
+            return pd.read_parquet(f) if f.exists() else None
+        p = self._memo(("priors", parent, window), load)
+        if p is None:
+            return None
+        r = p[(p.year == year) & (p.indicator == indicator)]
+        if r.empty or not (r.at_bound.any() or (~r.converged).any()):
+            return None
+        what = "hit its bound (prior variance 0: the surface is flat up to noise; peaks and basins here are tie-breaking artifacts)" \
+            if r.at_bound.any() else "did not converge (treat this surface with care)"
+        return f"The EB prior fit for {geo_label(parent)}, {window_label(window, year)}, {INDICATOR_LABELS.get(indicator, indicator)} {what}."
 
     # ---- basins (G4-b snapshots) -----------------------------------------------------------------------------------
     def basins(self, geo_id: str, sid: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:

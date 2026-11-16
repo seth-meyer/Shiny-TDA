@@ -144,6 +144,9 @@ def server(input, output, session):
         if input.smoothing() == "bym2":
             out.append(ui.div("BYM2 surfaces are short Stan runs for three windows (robustness only, not converged to publication standard); "
                               "no persistence diagram is stored for them.", class_="alert alert-warning py-1 px-2 mb-1 small"))
+        flag = None if key() is None else STORE.prior_flag(input.geo(), int(input.window()), int(input.year()), input.indicator())
+        if flag:
+            out.append(ui.div(flag, class_="alert alert-warning py-1 px-2 mb-1 small"))
         if missing_message():
             out.append(ui.div(missing_message(), class_="alert alert-danger py-1 px-2 mb-1 small"))
         return ui.TagList(*out)

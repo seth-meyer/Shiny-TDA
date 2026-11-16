@@ -16,22 +16,23 @@
   - [x] Seth's click-through of the core slice (11/11); Seth has looked at Vineyard and Event Study
   - [ ] Seth has NOT yet seen Distances, Merge Tree or Methods on the Mac (Claude checked them in headless Chrome)
   - [ ] not built: obs-status transitions view (G0-8); map link from the Merge Tree tab
-  - [x] Basins tab asks for a state first (P6-l, 2026-11-15): 48 states + DC from the national basins cut at the state line;
-        CA also from its own state + buffer geography. State + buffer basins for the other states are not computed.
+  - [x] Basins tab asks for a state first (P6-l, 2026-11-15); each state opens on its own state + buffer basins.
+- [x] **States (2026-11-15)** — all 48 contiguous states + DC built with buffers (S-b, S-c); AK and HI out (S-a)
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
 ## Where we left off (2026-11-15)
-- Basins tab: State picker first; every lower-48 state and DC shows the stored national basins clipped to the state, CA also
-  its own state + buffer basins (P6-l). 133 tests pass; checked in Chrome on the Mac (TX, CA both sources, RI, National).
-- State + buffer basins for the other 47 (48 with DC) are **not computed**; Seth asked to be told before they run.
-- Seth's earlier reading task (Guides 02 Part A, memo 03) is still open.
+- Every contiguous state and DC has its own state + buffer geography, built end to end (S-b, S-c); Alaska and Hawaii are out
+  by decision (S-a). 427 tests pass; DC, CT, ND, TX and CA checked in Chrome on the Mac, no errors.
+- 15 of 4,800 EB prior fits flagged (small states; list in the continuance manual §7); the app warns on those surfaces.
+- The cross-geography markdown reports still cover national + CA only.
 
 ## Next action
-**Seth:** decide whether to build state + buffer geographies for the other states (Continuance Manual §4, all of it or a
-named list) and how to treat AK, HI, CT and DC (§6).
+**Seth:** open the app on the Mac and look at North Dakota 2012–2014 and Connecticut in Basins and Map ↔ Diagram; say whether
+CT should stay in the menu (its in-state diagrams are always empty).
 
 ## Open questions for Seth
-- Build state + buffer basins for which states? AK/HI: include (island and no-buffer rules), or leave out?
+- Keep CT (one supervertex, empty diagrams) in the Geography menu?
+- Regenerate the cross-geography reports for all 50 geographies, and in what layout?
 - Does the memo go to Adams as written (read Guides/02 Part A, then Guides/03)?
 - Does the memo's AI-assistance note say what you want it to say?
 - Vineyard hop limit (P5-f): keep 2?

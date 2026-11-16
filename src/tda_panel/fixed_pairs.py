@@ -73,10 +73,10 @@ def define_pairs(cfg: Config, geo_id: str) -> pd.DataFrame:
     p.insert(0, "pair_id", tag + ":" + p.peak_fips + ">" + p.col_fips)
     p["defined_window"] = f"{lo}-{hi}"
     p["peak_name"], p["col_name"] = p.peak_fips.map(name), p.col_fips.map(name)
-    p["peak_pop13"] = p.peak_fips.map(s["pop"]) / w
-    p["col_pop13"] = p.col_fips.map(s["pop"]) / w
-    p["peak_expected"] = p.peak_fips.map(s.expected_count)
-    p["z_at_definition"] = p.prominence_at_definition / np.sqrt(p.peak_fips.map(cv) ** 2 + p.col_fips.map(cv) ** 2)   # tooltip only (G4-a)
+    p["peak_pop13"] = p.peak_fips.map(s["pop"]).astype(float) / w
+    p["col_pop13"] = p.col_fips.map(s["pop"]).astype(float) / w
+    p["peak_expected"] = p.peak_fips.map(s.expected_count).astype(float)   # astype: an empty map is str-typed (0 pairs, e.g. state:09)
+    p["z_at_definition"] = p.prominence_at_definition / np.sqrt(p.peak_fips.map(cv).astype(float) ** 2 + p.col_fips.map(cv).astype(float) ** 2)   # tooltip only (G4-a)
     p["rule_pop13_ge_20000"] = p.peak_pop13 >= 20_000                    # G4-a display toggles
     p["rule_pop13_ge_50000"] = p.peak_pop13 >= 50_000
     p["rule_expected_ge_5"] = p.peak_expected >= 5

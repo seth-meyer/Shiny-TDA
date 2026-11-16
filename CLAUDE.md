@@ -58,6 +58,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   watershed snapshots for 2012–14, 2016–17, 2018–19, 2022–24 (descriptive); fixed-pair design kept unrestricted, with the
   accepted trade-offs and required mitigations listed in G4-c.
 - D9 2020 is its own regime.  D10 Suppressed/missing counties are imputed, never dropped; missing states handled explicitly.
+- S-a..c (2026-11-15): AK and HI out (not EHE, no shared topology); every contiguous state + DC (quasi-state, one county) is
+  built as `state:XX` with buffer. Pipeline commands take `--geo` (list or `states`).
 - D11 State analyses use an out-of-state buffer ring.  D12 First milestone is the spike report (Phase 4), not the app.
 
 ## 5. Conventions — no exceptions

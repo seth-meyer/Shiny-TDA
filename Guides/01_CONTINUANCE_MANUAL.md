@@ -1,8 +1,9 @@
-# Continuance Manual — extending TDA-EHE to the other 49 states
+# Continuance Manual — the state geographies of TDA-EHE
 
 **Audience:** Claude (Opus 5.5 or later) working with Seth Meyer in a new session.
-**Goal:** Seth can pick any state in the app's Geography menu and inspect it with every tab. California is the only state built
-so far. **Add states only when Seth names them.** Never batch-build states he has not asked for.
+**Goal:** Seth can pick any state in the app's Geography menu and inspect it with every tab. Since 2026-11-15 every contiguous
+state and DC is built (S-b, S-c); Alaska and Hawaii are out by decision (S-a). Use §4 to rebuild a state, or to add one only
+if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.**
 
 > **Maintenance rule (binding).** This manual is a living document. Update it **after every message in which anything about
 > the project changed**: add one line to §9 (Log), and rewrite §1 (Where to pick up) so it is true again. If you used this
@@ -15,16 +16,19 @@ so far. **Add states only when Seth names them.** Never batch-build states he ha
 
 *As of 2026-11-15.*
 
-- **Built:** `national_conus` and `state:06` (California), end to end: panel, geography, smoothing, diagrams, basins, fixed
-  pairs, merge trees, vineyards, distances, and all eight app tabs.
-- **Basins tab by state (P6-l, 2026-11-15):** the tab asks for a state first. Every lower-48 state and DC is shown from the
-  stored national basins cut at the state line (`national_conus@XX`, no computation). California also has its own
-  state + buffer basins and opens on them. A state built later with §4 gets the "own" source automatically.
-- **Not built:** state + buffer geographies for every state except California. Seth asked (2026-11-15) to be told before they
-  are run; he has been told and has not yet answered.
-- **Next action:** wait for Seth's answer on running §4 for the other states (and his calls on AK, HI, CT, DC in §6).
-- **Environment note (2026-11-15):** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports
-  GUDHI 3.13, so ★ steps can run here; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
+- **Built, end to end:** `national_conus` and `state:XX` for all 48 contiguous states plus DC (49 state geographies, each with
+  its out-of-state buffer, D11): panel, geography, smoothing, diagrams, basins, fixed pairs, merge trees, vineyards,
+  distances; every tab works for every one of them (checked in Chrome for CA, TX, ND, CT, DC). 427 tests pass.
+- **Out by decision (S-a):** Alaska and Hawaii: not EHE jurisdictions, and no shared topology with the contiguous US.
+- **Basins tab (P6-l):** asks for a state first; each state opens on its own state + buffer basins, with the national basins
+  clipped to the state as the alternative source.
+- **Flagged, not fixed:** 15 of 4,800 EB prior fits are at the bound or unconverged, all in small states (§7). The app
+  shows a warning on those surfaces (`Store.prior_flag`). Only one hits a basin snapshot: ND 2012–2014.
+- **Reports not regenerated for all geographies:** `reports/{adjacency_validation,basin_snapshots,vineyards,distances}.md`
+  still describe national + CA only (the `--geo` runs skip them). `reports/noise_report.md` covers everything on disk.
+- **Next action:** Seth looks at a few states on the Mac (`uv run shiny run app/app.py`), starting with ND 2012–2014 and CT.
+- **Environment note:** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports GUDHI 3.13, so
+  ★ steps ran here in seconds; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
 
 ## 2. Read these first, in this order
 
@@ -64,9 +68,9 @@ Facts that make this cheap:
 
 - A state geography is **cut out of the cached US nerve** (`Data/derived/geo/_us/` via `geography.build_us_nerve`), so adding a
   state does not redo any geometry. `build-geo` for one more state takes seconds.
-- Every pipeline command **loops over all geographies in the config**. Adding a state and re-running a command recomputes the
-  existing geographies too (national included). That is slow-ish but safe and idempotent. `smooth` and `persist` accept
-  `--geo state:XX` to do one geography; the others do not (add the option if the loop becomes a nuisance; it is a small change).
+- Every pipeline command takes **`--geo`**: `all` (default), one id, a comma-separated list, or `states`. With anything but
+  `all` the cross-geography markdown reports are not rewritten (they would lose the other geographies). On the Mac the whole
+  §4 run for 48 states took about 5 minutes (smoothing 2 min, the rest under 1.5 min each).
 - The app needs **no code change** for a new state. Labels come from `state.geo_label()` (USPS code from the FIPS); the Basins
   tab's State picker lists the new state's own basins as soon as `Data/derived/geo/state_XX/` and its basin files exist.
 - The panel (`Data/interim/panel_county_year.parquet`) already holds every county in the country. No data step is needed.
@@ -136,31 +140,37 @@ No red error boxes; the server log has no traceback. Then ask Seth to open it on
 - **Small states have almost no topology.** With n counties expect about n/8 finite classes. Delaware (3 counties), Rhode
   Island (5) and DC (1) will show an essential class and little else. Say so before building them.
 
-## 6. States that need thought before they are built
+## 6. States with special status
 
-| State | Issue | What to do |
+| State | Status | Why / what it means |
 |---|---|---|
-| CT (09) | No usable county panel (planning regions replaced counties; G0-3). In every geography CT is one supervertex. | `state:09` would be a single vertex plus buffer. Do not build it; tell Seth why. |
-| AK (02), HI (15) | Not in `national_conus`. No land neighbours, so `buffer: true` adds nothing; Hawaii's counties are islands. | Check `geographies.islands` policy (`connect_nearest`) and the printed `islands=` count at Step 2. Ask Seth how he wants island counties connected before trusting any class. |
-| DC (11) | One county. | Nothing to compute. Its place is inside `state:24` or `state:51` as a buffer county, or in the national view. |
-| PR (72) | Only San Juan is an EHE jurisdiction; check that the panel has municipio rows for the indicator before building. | Inspect `Data/interim/panel_county_year.parquet` for state 72 first. |
-| AL, AR, KY, MS, MO, OK, SC | EHE **rural states**: the whole state is treated. | Fine to build and inspect. There is no within-state treated/untreated contrast; the EHE overlay outlines every county. |
-| VA (51) | Independent cities are county-equivalents, many tiny, some enclaved. | Expect many small polygons and point contacts; check β1 = 0 at Step 2 and read the adjacency report. |
-| Any state | Boundary changes are handled by `Data/reference/fips_crosswalk.csv` (target vintage 2020). | If Step 2 or 3 reports unmapped or missing FIPS, stop and ask; never invent a crosswalk row (ground rule 2). |
+| AK (02), HI (15) | **Out (S-a)** | Not EHE jurisdictions; no land neighbour in another state (empty buffer); Hawaii's counties are islands, so any topology would come from the `islands` policy. Rows stay in the panel. |
+| CT (09) | Built (S-b) | One supervertex (G0-3) + 11 buffer counties. The supervertex is never a peak, so every in-state diagram is empty and every basin peaks in the buffer. The app shows that honestly. |
+| DC (11) | Built (S-c) | Quasi-state, one county, + 4 buffer counties (MD, VA). One class per year (the essential class, peak = DC); 0 fixed pairs. |
+| PR (72) | Not built | Only San Juan is an EHE jurisdiction; not contiguous. Same reasoning as S-a would apply; ask Seth. |
+| AL, AR, KY, MS, MO, OK, SC | Built | EHE **rural states**: the whole state is treated, no within-state contrast. |
+| Small states (DE, RI, NH, VT, …) | Built | Few classes; with n counties expect about n/8 finite classes. |
 
 ## 7. State status (update after every state)
 
-| State | FIPS | Status | Date | Notes |
-|---|---|---|---|---|
-| National (lower 48, CT as one vertex) | — | built | 2026-11-12 | 3,101 vertices, 9,208 edges |
-| California | 06 | built | 2026-11-12 | 58 counties + 17 buffer; about 7 finite H0 classes per year |
-| all others | | not built | | add a row when Seth asks for one |
+| Geography | Status | Date | Notes |
+|---|---|---|---|
+| National (lower 48, CT as one vertex) | built | 2026-11-12 | 3,101 vertices, 9,208 edges |
+| California (06) | built | 2026-11-12 | 58 counties + 17 buffer; about 7 finite H0 classes per year |
+| 47 other contiguous states + DC | built | 2026-11-15 | all β = (1, 0), no islands; Texas: 254 + 33 buffer, about 41 finite H0 classes per year |
+| AK, HI | out (S-a) | 2026-11-15 | |
+
+EB prior fits flagged at smoothing (2026-11-15; `priors_w*_state_XX.parquet`): at the bound (prior variance 0):
+MT diagnoses w1 2017 and 2022; ND diagnoses w1 2014, w2 2013, w3 2014; WY diagnoses w1 2019, w2 2010 and 2020.
+Not converged: MA prevalence w1 2014; NE diagnoses w2 2014; NV prevalence w3 2011; NC prevalence w3 2015; RI diagnoses
+w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: none.
 
 ## 8. Known gaps a future session may be asked to close
 
 - **State × state distances** (build prompt Phase 5): undefined until several states exist, and it needs a decision on what is
   compared (each state's own diagram from its own geography, centered by its own median). Ask Seth before designing it.
-- **`--geo` option** for `basins`, `pairs`, `vineyards`, `distances` so one state can be added without recomputing the rest.
+- **Cross-geography reports** (`adjacency_validation`, `basin_snapshots`, `vineyards`, `distances`): a full `--geo all` run would
+  regenerate them for 50 geographies; they would be long. Decide a per-state layout first.
 - **Windows 2 and 3 for the bootstraps and the event study**: only the annual national run exists.
 - **BYM2** surfaces exist for three windows only (short Stan runs, robustness only); no diagrams are stored for them.
 - **Obs-status transitions view** (G0-8) is not in the Data & Noise tab.
@@ -186,6 +196,10 @@ No red error boxes; the server log has no traceback. Then ask Seth to open it on
 - **Signs.** Stored classes are superlevel: birth ≥ death, persistence ≥ 0. Only `filtrations.py` negates anything. If a
   persistence is ever negative, a sign was flipped twice or not at all.
 
+- **Empty tables lose their dtypes.** A state with no in-state class (CT) or no fixed pair (CT, DC) gives an empty frame whose
+  `.map()` results are string-typed, and arithmetic on them fails. Cast with `.astype(float)` (done in `fixed_pairs.define_pairs`
+  and `Store.classes`).
+
 ## 10. Log (one line per message that changed the project; newest last)
 
 - 2026-11-12 — Phase 6 core slice: Map ↔ Diagram, Basins, Data & Noise; WebGL maps (P6-a).
@@ -196,3 +210,5 @@ No red error boxes; the server log has no traceback. Then ask Seth to open it on
 - 2026-11-13 — Phase 5 closed: distances and robustness (P5-r, P5-s). Phase 6 closed: Distances, Merge Tree, Methods tabs;
   geography labels made generic. Phase 7: README, METHODS §1 and §6, five guides in `Guides/`. This manual created.
 - 2026-11-15 — Basins tab asks for a state first; national basins clipped to each lower-48 state and DC (P6-l); tests added.
+- 2026-11-15 — S-a..c: AK and HI out; all 47 other contiguous states and DC built with buffers (`--geo` on every command;
+  empty-table fixes; prior-fit warnings in the app; Basins picker notes).

@@ -180,7 +180,7 @@ def store():
     return s
 
 
-@pytest.mark.parametrize("geo_id", ["national_conus", "state:06"])
+@pytest.mark.parametrize("geo_id", ["national_conus", "state:06", "state:48", "state:11", "state:38"])
 def test_store_tables_agree_with_each_other(store, geo_id):
     if geo_id not in store.geo_ids:
         pytest.skip(geo_id)
@@ -238,9 +238,8 @@ def test_store_basins_by_state(store):
     nat = store.geo("national_conus")
     assert set(bs) == set(nat.verts.state_fips) | {g[6:] for g in store.geo_ids if g.startswith("state:")}
     assert "02" not in bs and "15" not in bs                                       # not in national_conus, no state geography built
-    assert bs["06"]["own"] == "state:06" and mb.resolve(store, "06", "own") == "state:06"
-    assert mb.resolve(store, "06", "national") == "national_conus@06"
-    assert mb.resolve(store, "48", "own") == "national_conus@48"                  # no state:48 built: falls back to the national clip
+    assert all(src["own"] == f"state:{st}" for st, src in bs.items())            # S-b, S-c: every contiguous state and DC is built
+    assert mb.resolve(store, "06", "own") == "state:06" and mb.resolve(store, "06", "national") == "national_conus@06"
     assert mb.resolve(store, "", "own") is None and mb.resolve(store, mb.NATIONAL, "own") == "national_conus"
     w, y = store.snapshots[0]
     a0, t0 = store.basin_snapshot("national_conus", "eb_global", w, y)
@@ -260,6 +259,31 @@ def test_store_basins_by_state(store):
         assert list(state.basin_table(state.basin_view(t))).index("Counties in state") == 2
         n_in_view += len(g.fips)
     assert n_in_view == len(nat.fips)                                              # the states partition the national map
+
+
+def test_alaska_hawaii_out_and_states_with_buffer(store):
+    """S-a: no AK / HI geography; S-b: every contiguous state + DC has state:XX with a buffer ring."""
+    assert not any(g in store.geo_ids for g in ("state:02", "state:15"))
+    for g in store.geo_ids:
+        if g.startswith("state:"):
+            assert store.cfg["geographies"][g]["buffer"] is True
+    v = store.geo("state:11").verts
+    assert v.fips[~v.is_buffer].tolist() == ["11001"] and v.is_buffer.sum() >= 1
+    assert state.geo_label("state:11").startswith("DC: one county")
+
+
+def test_empty_diagrams_load(store):
+    """state:09: the CT supervertex is never a peak, so every in-state H0 diagram is empty; the app must still load it."""
+    c = store.classes("state:09", "eb_global", 1, 2019, "hiv_diagnoses", 0)
+    assert c is not None and c.empty and c.peak_pop13.dtype == float
+    assert state.class_table(state.filter_classes(c)).empty
+
+
+def test_prior_flag(store):
+    """ND, 2012-2014, diagnoses: the global EB prior variance hit 0 (smoothing log, 2026-11-15)."""
+    assert "hit its bound" in store.prior_flag("state:38", 3, 2014, "hiv_diagnoses")
+    assert store.prior_flag("national_conus", 3, 2014, "hiv_diagnoses") is None
+    assert store.prior_flag("national_conus@38", 3, 2014, "hiv_diagnoses") is None      # the clip uses the national prior
 
 
 def test_app_never_imports_gudhi_or_streamlit():

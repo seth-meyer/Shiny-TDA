@@ -402,3 +402,19 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   cost nothing and are exact. They are not the same object as a `state:XX` basin (different prior, no buffer), so the tab
   labels which one is on screen. **Alaska and Hawaii are not listed:** they are in the panel but not in `national_conus`
   (contiguous only), and no `state:02` / `state:15` is built. CT is one supervertex; DC is one county.
+
+## 2026-11-15 — Alaska and Hawaii out; every contiguous state and DC get a state + buffer geography (Seth)
+- **S-a Alaska (02) and Hawaii (15) are left out of the project.** Reasons (Seth): (1) neither is an EHE jurisdiction:
+  no county of either is a Phase I county and neither is a Phase I rural state (checked 2026-11-15 against
+  `Data/reference/ehe_phase1.csv`; `ehe_any` is false for every AK and HI row of the panel), so they carry no treated
+  units; (2) they do not share the topology of the contiguous US: neither has a land neighbour in another state, so the
+  out-of-state buffer of D11 is empty, and Hawaii's counties are separate islands, so their nerve has no edges until the
+  `islands` policy invents some. Any H0 / H1 structure there would come from that policy, not from the data. Their rows stay
+  in the panel (raw data untouched); they are simply in no geography. This makes the CONUS exclusion in `national_conus`
+  a decision and not only a geometry fact (corrects the "data availability" reading of 2026-11-15).
+- **S-b Every contiguous state gets `state:XX` with `buffer: true`, as California has (D11).** Built 2026-11-15 for the
+  47 other lower-48 states, Connecticut included at Seth's instruction: `state:09` is the CT supervertex (G0-3) plus its
+  buffer, so its own map holds one in-state vertex.
+- **S-c DC is a quasi-state, one-county observation:** `state:11` = the District (state and county at once) plus its
+  Maryland and Virginia buffer. Its diagrams keep only classes whose peak is DC itself, so the DC view is a statement about
+  one county against its neighbours, not a within-state topology.

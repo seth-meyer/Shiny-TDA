@@ -39,6 +39,55 @@ panel:
 geographies:
   national_conus: {type: conus, exclude_state_fips: ["02", "15", "60", "66", "69", "72", "78"]}
   "state:06": {type: state, state_fips: "06", buffer: true}   # on disk: Data/derived/geo/state_06/
+  # S-b/S-c (2026-11-15): every other contiguous state and DC, with buffer. AK (02) and HI (15) are out by decision S-a.
+  "state:01": {type: state, state_fips: "01", buffer: true}   # AL
+  "state:04": {type: state, state_fips: "04", buffer: true}   # AZ
+  "state:05": {type: state, state_fips: "05", buffer: true}   # AR
+  "state:08": {type: state, state_fips: "08", buffer: true}   # CO
+  "state:09": {type: state, state_fips: "09", buffer: true}   # CT (CT supervertex, S-b)
+  "state:10": {type: state, state_fips: "10", buffer: true}   # DE
+  "state:11": {type: state, state_fips: "11", buffer: true}   # DC (quasi-state, one county, S-c)
+  "state:12": {type: state, state_fips: "12", buffer: true}   # FL
+  "state:13": {type: state, state_fips: "13", buffer: true}   # GA
+  "state:16": {type: state, state_fips: "16", buffer: true}   # ID
+  "state:17": {type: state, state_fips: "17", buffer: true}   # IL
+  "state:18": {type: state, state_fips: "18", buffer: true}   # IN
+  "state:19": {type: state, state_fips: "19", buffer: true}   # IA
+  "state:20": {type: state, state_fips: "20", buffer: true}   # KS
+  "state:21": {type: state, state_fips: "21", buffer: true}   # KY
+  "state:22": {type: state, state_fips: "22", buffer: true}   # LA
+  "state:23": {type: state, state_fips: "23", buffer: true}   # ME
+  "state:24": {type: state, state_fips: "24", buffer: true}   # MD
+  "state:25": {type: state, state_fips: "25", buffer: true}   # MA
+  "state:26": {type: state, state_fips: "26", buffer: true}   # MI
+  "state:27": {type: state, state_fips: "27", buffer: true}   # MN
+  "state:28": {type: state, state_fips: "28", buffer: true}   # MS
+  "state:29": {type: state, state_fips: "29", buffer: true}   # MO
+  "state:30": {type: state, state_fips: "30", buffer: true}   # MT
+  "state:31": {type: state, state_fips: "31", buffer: true}   # NE
+  "state:32": {type: state, state_fips: "32", buffer: true}   # NV
+  "state:33": {type: state, state_fips: "33", buffer: true}   # NH
+  "state:34": {type: state, state_fips: "34", buffer: true}   # NJ
+  "state:35": {type: state, state_fips: "35", buffer: true}   # NM
+  "state:36": {type: state, state_fips: "36", buffer: true}   # NY
+  "state:37": {type: state, state_fips: "37", buffer: true}   # NC
+  "state:38": {type: state, state_fips: "38", buffer: true}   # ND
+  "state:39": {type: state, state_fips: "39", buffer: true}   # OH
+  "state:40": {type: state, state_fips: "40", buffer: true}   # OK
+  "state:41": {type: state, state_fips: "41", buffer: true}   # OR
+  "state:42": {type: state, state_fips: "42", buffer: true}   # PA
+  "state:44": {type: state, state_fips: "44", buffer: true}   # RI
+  "state:45": {type: state, state_fips: "45", buffer: true}   # SC
+  "state:46": {type: state, state_fips: "46", buffer: true}   # SD
+  "state:47": {type: state, state_fips: "47", buffer: true}   # TN
+  "state:48": {type: state, state_fips: "48", buffer: true}   # TX
+  "state:49": {type: state, state_fips: "49", buffer: true}   # UT
+  "state:50": {type: state, state_fips: "50", buffer: true}   # VT
+  "state:51": {type: state, state_fips: "51", buffer: true}   # VA
+  "state:53": {type: state, state_fips: "53", buffer: true}   # WA
+  "state:54": {type: state, state_fips: "54", buffer: true}   # WV
+  "state:55": {type: state, state_fips: "55", buffer: true}   # WI
+  "state:56": {type: state, state_fips: "56", buffer: true}   # WY
   islands: connect_nearest       # connect_nearest | isolate | drop
   missing_state_policy: supervertex   # supervertex | hole | impute_uniform
 
