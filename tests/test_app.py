@@ -274,10 +274,19 @@ def test_alaska_hawaii_out_and_states_with_buffer(store):
 
 
 def test_empty_diagrams_load(store):
-    """state:09: the CT supervertex is never a peak, so every in-state H0 diagram is empty; the app must still load it."""
-    c = store.classes("state:09", "eb_global", 1, 2019, "hiv_diagnoses", 0)
+    """DC has one county and no loop: its H1 diagram is empty, and the app must still load it (empty frames lose dtypes)."""
+    c = store.classes("state:11", "eb_global", 1, 2019, "hiv_diagnoses", 1)
     assert c is not None and c.empty and c.peak_pop13.dtype == float
+    ct = store.classes("state:09", "eb_global", 1, 2019, "hiv_diagnoses", 0)                   # CT-a: real peaks now
+    assert len(ct) >= 1 and ct.peak_fips.str.fullmatch(r"091\d0").all()                       # (it was empty every year)
     assert state.class_table(state.filter_classes(c)).empty
+
+
+def test_stale_surfaces_are_hidden(store):
+    """CT-a changed national_conus from 3,101 to 3,109 vertices; the BYM2 runs predate it and must not be offered."""
+    o = store.options("national_conus")
+    assert "bym2" not in o and ("national_conus", "bym2", 3) in store.stale
+    assert "bym2" in store.options("state:06")                                         # California's BYM2 still matches
 
 
 def test_prior_flag(store):

@@ -24,9 +24,35 @@ def geo_dir(cfg: Config, geo_id: str) -> Path:
     return d
 
 
+CT_REGION = r"091\d0"           # Connecticut planning regions (county-equivalents since 2022)
+
+
+def ct_planning_regions(cfg: Config) -> gpd.GeoDataFrame:
+    """The nine CT planning regions from TIGER/Line 2024, unmodified (DECISIONS CT-a).
+
+    They meet the 2020 NY / MA / RI polygons along a state line that the two vintages draw a few centimetres apart, so a few
+    region-neighbour pairs overlap by up to about 1 m² (13 pairs, checked 2026-11-15); `complexes.build_nerve` counts such
+    slivers as line contacts (OVERLAP_TOL_DEG2). Clipping the regions to the 2020 outline was tried and is worse: overlaying
+    two nearly coincident boundaries is numerically unstable and produced a 78 m² overlap. The resulting contacts match the
+    Census 2025 adjacency file for all 35 pairs that involve a region (test_phase1_data).
+    # R: sf::st_read("tl_2024_us_county.zip") |> dplyr::filter(grepl("^091[0-9]0$", GEOID))"""
+    r = gpd.read_file(f"zip://{cfg.root / cfg['panel']['ct_regions_geometry']}")
+    r = r[(r.STATEFP == CT) & r.GEOID.str.fullmatch(CT_REGION)].copy()
+    if len(r) != 9:
+        raise ValueError(f"expected 9 CT planning regions, found {len(r)}")
+    if r.crs != "EPSG:4269":
+        raise ValueError(f"CT region file CRS {r.crs}, expected EPSG:4269 like tl_2020")
+    return r
+
+
 def load_tiger(cfg: Config) -> gpd.GeoDataFrame:
     g = gpd.read_file(f"zip://{cfg.ref / 'tl_2020_us_county.zip'}")
     g = g[(g.STATEFP.astype(int) <= 56) | (g.STATEFP == "72")]                 # 50 states + DC + PR
+    if cfg["panel"]["include_ct"]:                                              # CT-a: regions replace the legacy counties
+        legacy = g.STATEFP == CT
+        reg = ct_planning_regions(cfg)
+        g = pd.concat([g[~legacy], reg[g.columns]], ignore_index=True)
+        g = gpd.GeoDataFrame(g, geometry="geometry", crs="EPSG:4269")
     g = g.sort_values("GEOID").reset_index(drop=True)                          # deterministic vertex order = FIPS order
     g["lon"] = g.INTPTLON.astype(float)
     g["lat"] = g.INTPTLAT.astype(float)
@@ -40,7 +66,8 @@ def build_us_nerve(cfg: Config, force: bool = False) -> dict[str, pd.DataFrame]:
     if not force and all(f.exists() for f in files.values()):
         return {k: pd.read_parquet(f) for k, f in files.items()}
     g = load_tiger(cfg)
-    edges, tri = cx.build_nerve(g.geometry.values)
+    seam = g.GEOID.str.fullmatch(CT_REGION).to_numpy() if cfg["panel"]["include_ct"] else None     # CT-a: 2024 polygons
+    edges, tri = cx.build_nerve(g.geometry.values, seam=seam)
     fips = g.GEOID.values
     V = pd.DataFrame({"fips": fips, "state_fips": g.STATEFP.values, "name": g.NAMELSAD.values, "lon": g.lon, "lat": g.lat})
     E = pd.DataFrame({"fips_i": fips[edges.i], "fips_j": fips[edges.j], "contact": edges.contact, "n_components": edges.n_components})
@@ -169,6 +196,9 @@ def write_display_geojson(cfg: Config, geo_id: str) -> Path:
     d = geo_dir(cfg, geo_id)
     verts = pd.read_parquet(d / "vertices.parquet")
     cb = gpd.read_file(f"zip://{cfg.ref / 'cb_2020_us_county_20m.zip'}")[["GEOID", "geometry"]]
+    if cfg["panel"]["include_ct"]:                                              # CT-a: display polygons of the regions
+        cb24 = gpd.read_file(f"zip://{cfg.root / cfg['panel']['ct_regions_display']}")[["GEOID", "geometry"]].to_crs(cb.crs)
+        cb = pd.concat([cb[~cb.GEOID.str.startswith(CT)], cb24[cb24.GEOID.str.fullmatch(CT_REGION)]], ignore_index=True)
     m = verts[["fips", "name", "is_buffer", "is_supervertex", "member_fips"]].explode("member_fips")
     g = cb.merge(m, left_on="GEOID", right_on="member_fips", how="inner")
     g = g.dissolve(by="fips", aggfunc="first").reset_index()[["fips", "name", "is_buffer", "is_supervertex", "geometry"]]

@@ -27,7 +27,9 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - Project root on Seth's Mac: `~/Desktop/Workshop/Shiny Projects/TDA-EHE`. Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
 - **macOS filesystem is case-insensitive: `Data/` and `data/` are the same directory.** Always spell it `Data/` (git in the
   Linux shell is case-sensitive). Outputs: `Data/{reference,interim,derived}`.
-- Claude's shell is a Linux VM with the folder mounted, not the Mac itself: no R there, `localhost` is not Seth's, and
+- **Since 2026-11-15 sessions may run directly on the Mac** (darwin): the project `.venv` has GUDHI and R 4.6 + fixest is at
+  `/usr/local/bin/Rscript`, so Claude can run every step including the R event study; Stan (cmdstanpy) is not installed.
+  Check `uname` first. Older note: Claude's shell was a Linux VM with the folder mounted, not the Mac itself: no R there, `localhost` is not Seth's, and
   census.gov / hiv.gov are not reachable from it (PyPI is). Keep virtualenvs **outside** the project folder (`~/.venv-tda` in the VM).
   Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
 - Deleting files in the mount needs explicit permission; git needs it for its lock files.
@@ -45,7 +47,9 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 - D7 No Takens/delay embeddings.
 - D8 Fixed-pair design: pairs defined in a pre-period window (2012–2014) disjoint from EHE selection years (2016–2017).
 - Gate 0 (G0-*): HIV diagnoses primary, prevalence for robustness; suppressed HIV counts are interval-censored 1–4 (replaces
-  the §3.6 `C_i = 0` rule); CT out of the panel but a supervertex in the complex; INLA not installed.
+  the §3.6 `C_i = 0` rule); INLA not installed. **CT-a (2026-11-15) replaces G0-3:** Connecticut = its nine planning regions
+  (091x0) in the panel, every complex and the event study (TIGER 2024 polygons for CT only, everything else 2020; seam
+  tolerances in `complexes.build_nerve`); no supervertex anywhere. Legacy CT counties carry no AtlasPlus data.
 - G0-4a denominators (13+): implied from prevalence cases ÷ rate (primary), interpolated within county, else Census total ×
   state 13+ share; tagged in `denom_source`; `pop_total_census` kept alongside.
 - G0-8: `obs_status` (positive/zero/suppressed/not_available) is a unit-level datapoint carried through every table,

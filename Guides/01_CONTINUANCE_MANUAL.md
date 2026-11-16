@@ -23,8 +23,9 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 - **Basins tab (P6-l):** asks for a state first; each state opens on its own state + buffer basins, with the national basins
   clipped to the state as the alternative source.
 - **State border (P6-m):** every state map draws the state's outline in bold (layout layers, on top of the fill).
-- **CT open question:** planning-region data exist for every year; old-county data do not (DECISIONS 2026-11-15). Seth to
-  decide whether the 9 regions replace the supervertex (needs region polygons + denominators: a download).
+- **Connecticut (CT-a, 2026-11-15):** the nine planning regions replaced the supervertex in the panel, every geography and the
+  event study. Rebuilt: `_us`, national, CT, MA, NY, RI (the other 44 state geographies are byte-identical); R event study,
+  wild bootstrap and parametric bootstrap re-run. National BYM2 is stale (built on the old vertex set) and hidden in the app.
 - **Flagged, not fixed:** 15 of 4,800 EB prior fits are at the bound or unconverged, all in small states (§7). The app
   shows a warning on those surfaces (`Store.prior_flag`). Only one hits a basin snapshot: ND 2012–2014.
 - **Reports not regenerated for all geographies:** `reports/{adjacency_validation,basin_snapshots,vineyards,distances}.md`
@@ -148,7 +149,7 @@ No red error boxes; the server log has no traceback. Then ask Seth to open it on
 | State | Status | Why / what it means |
 |---|---|---|
 | AK (02), HI (15) | **Out (S-a)** | Not EHE jurisdictions; no land neighbour in another state (empty buffer); Hawaii's counties are islands, so any topology would come from the `islands` policy. Rows stay in the panel. |
-| CT (09) | Built (S-b) | One supervertex (G0-3) + 11 buffer counties. The supervertex is never a peak, so every in-state diagram is empty and every basin peaks in the buffer. The app shows that honestly. |
+| CT (09) | Built (S-b, CT-a) | Nine planning regions + buffer. About one in-state H0 class per year (9 units). Regions are TIGER 2024 polygons meeting 2020 neighbours: `complexes.build_nerve` accepts slivers ≤ 9 m² and triple junctions within 20 cm at that seam only; contacts match the Census 2025 adjacency file (test). |
 | DC (11) | Built (S-c) | Quasi-state, one county, + 4 buffer counties (MD, VA). One class per year (the essential class, peak = DC); 0 fixed pairs. |
 | PR (72) | Not built | Only San Juan is an EHE jurisdiction; not contiguous. Same reasoning as S-a would apply; ask Seth. |
 | AL, AR, KY, MS, MO, OK, SC | Built | EHE **rural states**: the whole state is treated, no within-state contrast. |
@@ -199,6 +200,9 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - **Signs.** Stored classes are superlevel: birth ≥ death, persistence ≥ 0. Only `filtrations.py` negates anything. If a
   persistence is ever negative, a sign was flipped twice or not at all.
 
+- **Mixing polygon vintages breaks exact predicates.** Two vintages draw a shared state line centimetres apart: slivers
+  overlap (fatal in `build_nerve`) and triple junctions miss (spurious β1). Clipping one to the other's outline is worse
+  (unstable overlay). Use the raw polygons plus the seam tolerances, and check β = (1, 0) and the Census adjacency file.
 - **Empty tables lose their dtypes.** A state with no in-state class (CT) or no fixed pair (CT, DC) gives an empty frame whose
   `.map()` results are string-typed, and arithmetic on them fails. Cast with `.astype(float)` (done in `fixed_pairs.define_pairs`
   and `Store.classes`).
@@ -216,3 +220,5 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-15 — S-a..c: AK and HI out; all 47 other contiguous states and DC built with buffers (`--geo` on every command;
   empty-table fixes; prior-fit warnings in the app; Basins picker notes).
 - 2026-11-15 — P6-m: bold state border on every state map (layout layers); CT old-county vs planning-region data checked.
+- 2026-11-15 — CT-a: Connecticut planning regions replace the supervertex everywhere (2 Census downloads); national, CT, MA, NY,
+  RI rebuilt; event study, wild and parametric bootstrap re-run; `--reports` flag; stale-surface guard in the app.

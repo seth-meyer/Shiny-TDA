@@ -126,8 +126,6 @@ def geo_label(geo_id: str) -> str:
         return "National (CONUS, CT as one vertex)"
     if geo_id == "state:11":
         return "DC: one county (quasi-state) + out-of-state buffer"          # S-c
-    if geo_id == "state:09":
-        return "CT: one supervertex + out-of-state buffer"                    # G0-3, S-b
     if geo_id.startswith("state:"):
         return f"{USPS.get(geo_id[6:], geo_id[6:])}: state + out-of-state buffer"
     parent, st = split_clip(geo_id)
@@ -300,6 +298,7 @@ class Store:
         self.snapshots = [tuple(s) for s in self.cfg["basins"]["snapshots"]]          # (window, last year)
         self.covid_years = set(self.cfg["years"]["covid_regime"])
         self._c: dict = {}
+        self.stale: set[tuple[str, str, int]] = set()      # (geo, smoothing, window) files on disk that no longer match the geography
 
     def _memo(self, key, fn):
         if key not in self._c:
@@ -337,7 +336,11 @@ class Store:
             out: dict = {}
             for f in sorted((self.derived / "smoothed").glob(f"smoothed_*_{tag(geo_id)}.parquet")):
                 sid, w = f.stem[len("smoothed_"):-len(tag(geo_id)) - 1].rsplit("_w", 1)
-                yi = pd.read_parquet(f, columns=["indicator", "year"]).drop_duplicates()
+                yi = pd.read_parquet(f, columns=["indicator", "year", "fips"])
+                if set(yi.fips) != set(self.geo(geo_id).fips):     # built on another vertex set (e.g. BYM2 before CT-a): stale, hide it
+                    self.stale.add((geo_id, sid, int(w)))
+                    continue
+                yi = yi[["indicator", "year"]].drop_duplicates()
                 out.setdefault(sid, {})[int(w)] = {k: sorted(int(y) for y in v) for k, v in yi.groupby("indicator").year}
             return out
         return self._memo(("opt", geo_id), load)
@@ -385,7 +388,7 @@ class Store:
             h["peak"], h["col"] = h.peak_fips.map(g.names), h.col_fips.map(g.names)
             h["birth_c"], h["death_c"] = h.birth - h.f_median, h.death - h.f_median     # year-centered values (D6)
             h["peak_rate_per100k"] = np.exp(h.birth)
-            num = lambda col, by="peak_fips": h[by].map(s[col]).astype(float)   # astype: .map on an empty Series is str-typed (state:09)
+            num = lambda col, by="peak_fips": h[by].map(s[col]).astype(float)   # astype: .map on an empty Series is str-typed (e.g. an empty H1 diagram)
             h["peak_pop13"], h["peak_expected"] = num("pop13"), num("expected_count")
             h["peak_cases_lo"], h["peak_cases_hi"] = num("cases_lo"), num("cases_hi")
             h["peak_status"], h["col_status"] = h.birth_status, h.death_status

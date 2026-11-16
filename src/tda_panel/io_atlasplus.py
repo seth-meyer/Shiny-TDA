@@ -22,9 +22,14 @@ PANEL_COLUMNS = [
 
 
 def target_fips(cfg: Config) -> pd.DataFrame:
-    """2020-vintage county list (50 states + DC + PR) from the TIGER/Line file."""
+    """2020-vintage county list (50 states + DC + PR) from the TIGER/Line file; with include_ct, Connecticut's nine planning
+    regions (TIGER/Line 2024) replace its eight legacy counties (DECISIONS CT-a)."""
     g = gpd.read_file(f"zip://{cfg.ref / 'tl_2020_us_county.zip'}", ignore_geometry=True)
     g = g[(g.STATEFP.astype(int) <= 56) | (g.STATEFP == "72")]
+    if cfg["panel"]["include_ct"]:
+        r = gpd.read_file(f"zip://{cfg.root / cfg['panel']['ct_regions_geometry']}", ignore_geometry=True)
+        r = r[(r.STATEFP == "09") & r.GEOID.str.fullmatch(r"091\d0")]
+        g = pd.concat([g[g.STATEFP != "09"], r[g.columns]], ignore_index=True)
     return g[["GEOID", "STATEFP", "NAMELSAD"]].rename(columns={"GEOID": "fips", "STATEFP": "state_fips", "NAMELSAD": "name_2020"})
 
 
@@ -44,10 +49,12 @@ def build_panel(cfg: Config) -> dict[str, pd.DataFrame]:
     if ct_legacy.cases.notna().any():
         raise ValueError("legacy CT counties unexpectedly carry published counts")
     tgt = target_fips(cfg)
-    if cfg["panel"]["include_ct"]:
-        raise NotImplementedError("include_ct: true needs a planning-region geography (DECISIONS G0-3)")
-    units = units[~is_ct]
-    tgt_set = set(tgt.fips[tgt.state_fips != "09"])
+    if cfg["panel"]["include_ct"]:                                   # CT-a: regions are ordinary units; legacy rows dropped
+        units = units[~is_ct | units.fips.isin(ct_regions.fips)]
+        tgt_set = set(tgt.fips)
+    else:
+        units = units[~is_ct]
+        tgt_set = set(tgt.fips[tgt.state_fips != "09"])
 
     cw = fips_mod.load_crosswalk(cfg.ref / "fips_crosswalk.csv")
     units, cw_log = fips_mod.harmonize(units, cw, tgt_set)
@@ -58,6 +65,15 @@ def build_panel(cfg: Config) -> dict[str, pd.DataFrame]:
     p["not_available"] = p.obs_status == "not_available"
     denom, state_share = den.build(p.assign(rate_published_per100k=p.rate_published_per100k),
                                    den.load_census_totals(cfg.root / cfg["paths"]["denominators"]))
+    if cfg["panel"]["include_ct"]:
+        # CT regions: the generic rule would hold the 2020 implied population flat back to 2008 (no Census series exists for
+        # the regions). ct_region_pop instead follows CT's Census trend x each region's 2020-24 share (unchanged method,
+        # previously used for the supervertex); 2020-2024 stay CDC's implied denominators.
+        ctp = den.ct_region_pop(ct_regions, den.load_census_totals(cfg.root / cfg["paths"]["denominators"]), sorted(p.year.unique()))
+        ctp["denom_source"] = ctp.denom_source.replace({"census_x_state_share": "ct_census_x_region_share"})
+        reg = denom.fips.isin(ctp.fips)
+        denom = pd.concat([denom[~reg], ctp.assign(state_fips="09", pop_universe="13plus", pop_total_census=pd.NA)
+                           .astype({"pop": "Int64", "pop_total_census": "Int64", "denom_source": "string"})[denom.columns]], ignore_index=True)
     p = p.merge(denom.drop(columns="state_fips"), on=["fips", "year"], how="left", validate="m:1")
     p["rate_recomputed_per100k"] = (p.cases.astype("Float64") / p["pop"].astype("Float64") * 1e5).astype(float)
     p["covid_regime"] = p.year.isin(cfg["years"]["covid_regime"])

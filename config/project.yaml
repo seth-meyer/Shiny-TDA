@@ -32,8 +32,10 @@ suppression:
 
 panel:
   indicators: [hiv_diagnoses, hiv_prevalence]   # G0-6; STIs are out of v1
-  include_ct: false              # G0-3: out of panel/event study
-  ct_in_complex: supervertex     # sum of the nine planning regions
+  include_ct: true               # CT-a (2026-11-15): the nine planning regions are ordinary county-equivalents in the panel,
+                                 # the complex and the event study (was false under G0-3: one supervertex)
+  ct_regions_geometry: Data/reference/tl_2024_us_county.zip      # CT features only, clipped to the 2020 CT outline
+  ct_regions_display: Data/reference/cb_2024_us_county_20m.zip   # CT features only, display
   target_vintage: 2020
 
 geographies:

@@ -23,7 +23,10 @@ def test_panel_keys_and_fips():                              # test 9 (pop/rate 
     assert p.groupby(["indicator", "fips"]).year.nunique().nunique() == 1          # balanced
     assert (p.cases.isna() == p.obs_status.isin(["suppressed", "not_available"])).all()
     assert (p.covid_regime == (p.year == 2020)).all()
-    assert not p.fips.str.startswith("09").any()             # include_ct: false
+    ct = set(p.fips[p.fips.str.startswith("09")])             # CT-a: the nine planning regions, never the legacy counties
+    assert ct == {f"091{k}0" for k in range(1, 10)}
+    c = p[p.fips.isin(ct)].drop_duplicates(["fips", "year"])
+    assert set(c.denom_source[c.year >= 2020]) == {"atlasplus_implied"} and set(c.denom_source[c.year < 2020]) == {"ct_census_x_region_share"}
 
 
 @needs_panel
@@ -87,11 +90,24 @@ def test_geography_is_a_valid_connected_complex(geo):
 
 
 @needs_panel
-def test_every_conus_vertex_has_panel_data_or_is_a_supervertex():
+def test_every_conus_vertex_has_panel_data():
     d = cfg.data / "derived" / "geo" / "national_conus"
     if not (d / "vertices.parquet").exists():
         pytest.skip("run `tda-panel build-geo` first")
     v = pd.read_parquet(d / "vertices.parquet")
     p = set(pd.read_parquet(PANEL, columns=["fips"]).fips)
-    assert set(v.fips[~v.is_supervertex]) <= p
-    assert v.fips[v.is_supervertex].tolist() == ["09000"]
+    assert set(v.fips) <= p and not v.is_supervertex.any()   # CT-a: no supervertex left
+
+
+@needs_panel
+def test_ct_regions_match_census_adjacency():
+    """CT-a: the 2024 regions meet the 2020 neighbours with the same contacts as the Census 2025 adjacency file."""
+    us = cfg.data / "derived" / "geo" / "_us" / "edges.parquet"
+    if not us.exists():
+        pytest.skip("run `tda-panel build-geo` first")
+    e = pd.read_parquet(us)
+    ours = {tuple(sorted(x)) for x in zip(e.fips_i, e.fips_j) if "09" in (x[0][:2], x[1][:2])}
+    adj = pd.read_csv(cfg.ref / "county_adjacency2025.txt", sep="|", dtype=str, encoding="latin-1")
+    adj.columns = ["n", "f", "nn", "nf", "L"]
+    theirs = {tuple(sorted(x)) for x in zip(adj.f, adj.nf) if isinstance(x[1], str) and x[0] != x[1] and "09" in (x[0][:2], x[1][:2])}
+    assert ours == theirs and len(ours) == 35

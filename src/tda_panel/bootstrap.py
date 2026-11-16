@@ -146,7 +146,15 @@ def run(cfg: Config, geo_id: str = "national_conus", B: int | None = None, seed:
     import time
     B = int(cfg["bootstrap"]["B"]) if B is None else B
     seed = int(cfg["bootstrap"]["seed"]) if seed is None else seed
-    cache = cfg.data / "interim" / "bootstrap_cache" / f"{geo_id.replace(':', '_')}_w{WINDOW}_seed{seed}"
+    import hashlib
+    tag = geo_id.replace(':', '_')
+    # Fingerprint the inputs (complex + annual global-EB surface + fixed pairs), so a rebuilt geography (e.g. CT-a) can never
+    # resume from replicates drawn on the old one.
+    ins = [cfg.data / "derived" / "geo" / tag / "vertices.parquet", cfg.data / "derived" / "geo" / tag / "edges.parquet",
+           cfg.data / "derived" / "smoothed" / f"smoothed_eb_global_w{WINDOW}_{tag}.parquet",
+           cfg.data / "derived" / "pairs" / f"fixed_pairs_{tag}.parquet"]
+    fp = hashlib.md5(b"".join(hashlib.md5(f.read_bytes()).digest() for f in ins)).hexdigest()[:10]
+    cache = cfg.data / "interim" / "bootstrap_cache" / f"{tag}_w{WINDOW}_seed{seed}_{fp}"
     cache.mkdir(parents=True, exist_ok=True)
     seqs = np.random.SeedSequence(seed).spawn(B)                    # one independent stream per replicate: order-proof
     todo = [(b, seqs[b], cache) for b in range(B) if not (cache / f"rep_{b:04d}.npz").exists()]

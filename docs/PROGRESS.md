@@ -17,23 +17,25 @@
   - [ ] Seth has NOT yet seen Distances, Merge Tree or Methods on the Mac (Claude checked them in headless Chrome)
   - [ ] not built: obs-status transitions view (G0-8); map link from the Merge Tree tab
   - [x] Basins tab asks for a state first (P6-l, 2026-11-15); each state opens on its own state + buffer basins.
+- [x] **Connecticut planning regions (CT-a, 2026-11-15)** — replace the supervertex everywhere; event study re-run
 - [x] **States (2026-11-15)** — all 48 contiguous states + DC built with buffers (S-b, S-c); AK and HI out (S-a)
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
 ## Where we left off (2026-11-15)
-- Every contiguous state and DC has its own state + buffer geography, built end to end (S-b, S-c); Alaska and Hawaii are out
-  by decision (S-a). 427 tests pass; DC, CT, ND, TX and CA checked in Chrome on the Mac, no errors.
-- 15 of 4,800 EB prior fits flagged (small states; list in the continuance manual §7); the app warns on those surfaces.
-- The cross-geography markdown reports still cover national + CA only.
-- Every state map draws its state border in bold (P6-m). CT: AtlasPlus has planning-region data for all years, no
-  old-county data (DECISIONS 2026-11-15).
+- **CT-a:** Connecticut's nine planning regions replaced the supervertex in the panel, every complex and the event study
+  (TIGER 2024 polygons for CT only; seam tolerances in `build_nerve`; contacts match the Census 2025 adjacency file).
+  Rebuilt national, CT, MA, NY, RI end to end; R event study, wild bootstrap (B = 9,999) and parametric bootstrap (B = 200)
+  re-run on the Mac. Finding unchanged: post-period p = 0.46 (wild 0.59); noise floor 0.461; consecutive-year H0 distance 0.387.
+- Every state map draws its border in bold (P6-m). 430 tests pass; CT, national, Basins and Event Study checked in Chrome.
+- Not redone: national BYM2 (needs Stan; hidden in the app as stale); the Phase 4 spike report (dated milestone).
 
 ## Next action
-**Seth:** decide whether Connecticut's 9 planning regions replace the CT supervertex in every year and geography (needs a
-download of planning-region polygons and population, which Claude will name and size before fetching).
+**Seth:** open the app (`uv run shiny run app/app.py`), pick Connecticut in Map ↔ Diagram and Basins, and compare
+`reports/event_study_fixed_pairs_w1.pdf` with your earlier version, kept as `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`.
 
 ## Open questions for Seth
-- Keep CT (one supervertex, empty diagrams) in the Geography menu?
+- Re-run national BYM2 (Stan) on the new vertex set, or drop BYM2 for national?
+- CT region populations before 2020 hold 2020–24 shares fixed; refine with town-level Census estimates (a download)?
 - Regenerate the cross-geography reports for all 50 geographies, and in what layout?
 - Does the memo go to Adams as written (read Guides/02 Part A, then Guides/03)?
 - Does the memo's AI-assistance note say what you want it to say?

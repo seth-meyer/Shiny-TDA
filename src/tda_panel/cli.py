@@ -7,6 +7,7 @@ from . import config as config_mod
 
 app = typer.Typer(add_completion=False, help="Topological panel analysis of county HIV data.")
 GEO_HELP = "'all', one geo_id, a comma-separated list, or 'states' (every state:XX). Reports are rewritten only for 'all'."
+REPORTS_HELP = "Also rewrite the cross-geography markdown report, covering exactly the --geo list (e.g. national_conus,state:06)."
 
 
 def _geos(cfg, geo: str) -> list[str]:
@@ -144,7 +145,7 @@ def spike() -> None:
 
 
 @app.command("basins")
-def basins(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
+def basins(geo: str = typer.Option("all", help=GEO_HELP), reports: bool = typer.Option(False, help=REPORTS_HELP)) -> None:
     """Watershed basin snapshots for the configured windows; reports/basin_snapshots.md. No GUDHI needed."""
     import pandas as pd
     from . import basins as bs
@@ -195,7 +196,7 @@ def basins(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
                 wide.to_csv(cfg.path("reports", "spike", f"ehe_basin_membership_{tag}.csv"))
                 L.append(f"Which basin each EHE county belongs to, by snapshot ({int((wide['distinct basin peaks'] == 1).sum())} of {len(wide)} keep the same basin peak throughout):\n")
                 L.append(wide.reset_index(drop=True).to_markdown(index=False) + "\n")
-    if geo == "all":
+    if geo == "all" or reports:
         cfg.path("reports", "basin_snapshots.md").write_text("\n".join(L), encoding="utf-8")
 
 
@@ -220,7 +221,7 @@ def pairs(bounds: bool = typer.Option(True, help="Also compute prominence with s
 
 
 @app.command("vineyards")
-def vineyards(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
+def vineyards(geo: str = typer.Option("all", help=GEO_HELP), reports: bool = typer.Option(False, help=REPORTS_HELP)) -> None:
     """Merge trees (union-find, checked against the stored diagrams) and vineyards for every geography, EB method and window."""
     from . import vineyards as vy
     cfg = config_mod.load()
@@ -238,7 +239,7 @@ def vineyards(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
                 V.to_parquet(dv / f"vineyards_{tag}_{sid}_w{w}.parquet", index=False)
                 tables[(g, sid, w)] = V
                 typer.echo(f"{g} {sid} w{w}: {V.vine_id.nunique():,} vines, {len(V):,} rows, events {V.event.value_counts().to_dict()}")
-    if geo == "all":
+    if geo == "all" or reports:
         cfg.path("reports", "vineyards.md").write_text(vy.report(cfg, tables), encoding="utf-8")
         typer.echo("wrote reports/vineyards.md")
 
@@ -287,7 +288,7 @@ def bootstrap(b: int = typer.Option(0, help="replicates; 0 = config bootstrap.B"
 
 
 @app.command("distances")
-def distances(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
+def distances(geo: str = typer.Option("all", help=GEO_HELP), reports: bool = typer.Option(False, help=REPORTS_HELP)) -> None:
     """Year x year distances between diagrams (H0, H1; bottleneck, 2-Wasserstein) and robustness to the complex. Needs GUDHI."""
     import pandas as pd
     from . import distances as ds
@@ -305,7 +306,7 @@ def distances(geo: str = typer.Option("all", help=GEO_HELP)) -> None:
                 typer.echo(f"{g} {sid} w{w}: {len(t):,} rows")
         robust[g] = ds.robustness(cfg, g)
         robust[g].to_parquet(d / f"robustness_complex_{tag}.parquet", index=False)
-    if geo != "all":
+    if geo != "all" and not reports:
         return
     f = cfg.data / "derived" / "bootstrap" / "boot_distance_national_conus_w1.parquet"
     floor = float(pd.read_parquet(f).bottleneck_h0.median()) if f.exists() else None

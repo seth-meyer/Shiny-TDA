@@ -38,7 +38,11 @@ def _n_components(geom) -> int:
     return len({find(i) for i in range(len(parts))})
 
 
-def build_nerve(geoms, with_diagnostics: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+OVERLAP_TOL_DEG2 = 1e-9      # about 9 m² at 41°N; the largest sliver at the CT seam is 1.07 m² (DECISIONS CT-a)
+SEAM_TOL_DEG = 2e-6          # about 20 cm: a triple that includes a `seam` polygon meets if it comes this close (vintages differ by <= 3 cm)
+
+
+def build_nerve(geoms, with_diagnostics: bool = True, seam=None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Edges and triangles of the nerve of closed polygons.
 
     Returns (edges, triangles) with integer vertex positions i < j (< k) into `geoms`.
@@ -57,8 +61,13 @@ def build_nerve(geoms, with_diagnostics: bool = True) -> tuple[pd.DataFrame, pd.
     inter = shapely.intersection(geoms[i], geoms[j])       # shared boundary (lines and/or points)
     dim = shapely.get_dimensions(inter)
     if (dim == 2).any():
-        bad = [(int(x), int(y)) for x, y in zip(i[dim == 2], j[dim == 2])]
-        raise ValueError(f"polygons overlap with positive area (not a valid tessellation): {bad[:5]}")
+        # Sliver overlaps where two vintages meet (CT planning regions 2024 vs 2020 neighbours, about 1 m²) are line contacts;
+        # anything larger is a broken tessellation. Elsewhere the 2020 TIGER polygons overlap nowhere.
+        area = np.array([sum(p.area for p in shapely.get_parts(x) if p.geom_type in ("Polygon", "MultiPolygon")) for x in inter[dim == 2]])
+        if (area > OVERLAP_TOL_DEG2).any():
+            bad = [(int(x), int(y), float(a)) for x, y, a in zip(i[dim == 2], j[dim == 2], area) if a > OVERLAP_TOL_DEG2]
+            raise ValueError(f"polygons overlap with positive area (not a valid tessellation): {bad[:5]}")
+        dim = np.where(dim == 2, 1, dim)
     edges = pd.DataFrame({"i": i, "j": j, "contact": np.where(dim == 1, "line", "point")})
     edges["n_components"] = [_n_components(g) for g in inter] if with_diagnostics else 1
 
@@ -75,6 +84,19 @@ def build_nerve(geoms, with_diagnostics: bool = True) -> tuple[pd.DataFrame, pd.
     cand_e, cand_k = np.asarray(cand_e, dtype=int), np.asarray(cand_k, dtype=int)
     if len(cand_e):
         hit = shapely.intersects(inter[cand_e], geoms[cand_k])   # (C_i ∩ C_j) ∩ C_k ≠ ∅
+        if seam is not None:
+            # Polygons from another vintage (CT planning regions, 2024) meet the 2020 ones only up to a few centimetres, so
+            # their triple junctions are not exact points: accept a triple with a seam member if it closes within SEAM_TOL_DEG.
+            seam = np.asarray(seam, dtype=bool)
+            near = ~hit & (seam[i[cand_e]] | seam[j[cand_e]] | seam[cand_k])
+            if near.any():
+                # (C_i ∩ C_j) ∩ C_k, (C_i ∩ C_k) ∩ C_j and (C_j ∩ C_k) ∩ C_i are the same set, but not in floating point:
+                # use the smallest of the three distances (seen: 187 m one way, 3 nm another, for 09190-36059-36103).
+                ii, jj, kk = i[cand_e[near]], j[cand_e[near]], cand_k[near]
+                d = np.minimum.reduce([shapely.distance(inter[cand_e[near]], geoms[kk]),
+                                       shapely.distance(shapely.intersection(geoms[ii], geoms[kk]), geoms[jj]),
+                                       shapely.distance(shapely.intersection(geoms[jj], geoms[kk]), geoms[ii])])
+                hit[near] = d <= SEAM_TOL_DEG
         tri = pd.DataFrame({"i": i[cand_e][hit], "j": j[cand_e][hit], "k": cand_k[hit]})
     else:
         tri = pd.DataFrame({"i": [], "j": [], "k": []}, dtype=int)

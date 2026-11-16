@@ -30,7 +30,7 @@ def state_choices(store) -> dict:
     if "national_conus" in store.geo_ids:
         ch[NATIONAL] = "National (lower 48)"
     for st, src in store.basin_states().items():
-        note = {"11": " · one county", "09": " · one supervertex"}.get(st, "") + ("" if src["own"] else " · national basins only")
+        note = {"11": " · one county", "09": " · 9 planning regions"}.get(st, "") + ("" if src["own"] else " · national basins only")
         ch[st] = f"{state.STATE_NAMES.get(st, st)} ({state.USPS.get(st, st)})" + note
     return ch
 

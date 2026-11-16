@@ -432,3 +432,27 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   years, all geographies) would need planning-region polygons (not in `Data/reference`; the 2020 TIGER / cartographic files
   have the old counties) and 13+ denominators for the regions; the 2025 adjacency file already has their adjacencies. G0-3
   stands until Seth decides.
+
+## 2026-11-15 — CT-a: Connecticut's planning regions replace the supervertex (Seth; replaces G0-3)
+- **Decision (Seth):** the nine CT planning regions (09110–09190) are ordinary county-equivalents in the panel, every complex
+  (national, `state:09`, and the buffers of MA, NY, RI) and the event study. `panel.include_ct: true`. No supervertex remains.
+- **Why it is possible:** AtlasPlus re-reported CT HIV diagnoses and prevalence on the planning regions for every year
+  2008–2024; the eight legacy counties are "Data not available" in every year, so the old-county design was never an option.
+- **Geometry:** TIGER/Line 2024 polygons for the nine regions only (downloaded 2026-11-15, `SOURCES.md`); every other county
+  stays TIGER/Line 2020. The two vintages draw the CT state line up to about 3 cm apart, so `complexes.build_nerve` gained two
+  seam rules: overlaps up to 1e-9 deg² (about 9 m²; largest seen 1.07 m²) count as line contacts, and a triple containing a
+  region closes if its three pairwise contacts come within 2e-6 deg (about 20 cm; symmetric minimum over the three ways of
+  forming the triple intersection). Without them: a fatal overlap error, then β1 = 4 spurious holes. With them every geography
+  has β = (1, 0), and the 35 contacts involving a region equal the Census 2025 adjacency file exactly (tested). Clipping the
+  regions to the 2020 outline was tried and rejected (unstable overlay; produced a 78 m² overlap). Elsewhere in the US the 2020
+  polygons have no overlap, so the rules change nothing there: the 44 state geographies away from CT are byte-identical.
+- **Denominators (13+):** 2020–2024 = CDC's implied population (prevalence cases ÷ rate; published for all nine regions);
+  2008–2019 = CT's Census total × CT 13+ share × the region's median 2020–24 share (`denominators.ct_region_pop`, unchanged
+  method, tag `ct_census_x_region_share`). **Approximation:** region shares are held at their 2020–24 level before 2020.
+  `pop_total_census` is missing for the regions (no Census series on regions before Vintage 2022).
+- **Effect on the event study (national, annual):** 453 fixed pairs (was 451; 447 unchanged, 4 lost, 6 new, all in the
+  Northeast; 3 now involve a CT region); 48 state clusters (was 47); treated pairs 29 (unchanged). Post-period joint test
+  F = 0.91, p = 0.46 (was 0.90, 0.47); wild bootstrap p = 0.59. Pre-trend test F = 3.45, p = 0.0014 (was 4.40, 0.0002);
+  wild bootstrap p = 0.17. The finding (no detectable EHE effect on prominence) is unchanged. Python matches fixest to 1e-13.
+- **Not redone:** BYM2 for national (Stan not installed here; the stored runs use the old vertex set and are hidden in the app
+  by a stale-surface check); the Phase 4 spike report (a dated milestone document; it describes the supervertex design).
