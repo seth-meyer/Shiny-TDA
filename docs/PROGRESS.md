@@ -16,20 +16,23 @@
   - [x] Seth's click-through of the core slice (11/11); Seth has looked at Vineyard and Event Study
   - [ ] Seth has NOT yet seen Distances, Merge Tree or Methods on the Mac (Claude checked them in headless Chrome)
   - [ ] not built: obs-status transitions view (G0-8); map link from the Merge Tree tab
+  - [x] Basins tab asks for a state first (P6-l, 2026-11-15): 48 states + DC from the national basins cut at the state line;
+        CA also from its own state + buffer geography. State + buffer basins for the other states are not computed.
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
-## Where we left off (2026-11-13)
-- v1 is complete. Tests pass in the project shell (GUDHI modules skip there; they pass in Claude's cloud workspace).
-- Finding (DECISIONS P5-k..s): no detectable EHE effect on prominence; the comparison county (col) is where the noise is;
-  the national annual diagram's year-to-year movement is mostly below the count-noise floor (0.39 against 0.46).
-- Direction (Seth): a descriptive topology of hotspots with the null reported in full: `Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md`.
-- To add a state: `Guides/01_CONTINUANCE_MANUAL.md`.
+## Where we left off (2026-11-15)
+- Basins tab: State picker first; every lower-48 state and DC shows the stored national basins clipped to the state, CA also
+  its own state + buffer basins (P6-l). 133 tests pass; checked in Chrome on the Mac (TX, CA both sources, RI, National).
+- State + buffer basins for the other 47 (48 with DC) are **not computed**; Seth asked to be told before they run.
+- Seth's earlier reading task (Guides 02 Part A, memo 03) is still open.
 
 ## Next action
-**Seth:** read `Guides/02_ECONOMISTS_GUIDE_TO_TDA.md` Part A (two pages), then `Guides/03_MEMO_TO_ADAMS.md`, and decide whether
-the memo goes to Adams as written.
+**Seth:** decide whether to build state + buffer geographies for the other states (Continuance Manual §4, all of it or a
+named list) and how to treat AK, HI, CT and DC (§6).
 
 ## Open questions for Seth
+- Build state + buffer basins for which states? AK/HI: include (island and no-buffer rules), or leave out?
+- Does the memo go to Adams as written (read Guides/02 Part A, then Guides/03)?
 - Does the memo's AI-assistance note say what you want it to say?
 - Vineyard hop limit (P5-f): keep 2?
 - Extend the parametric bootstrap to 3-year windows (the proposal's most important open item)?

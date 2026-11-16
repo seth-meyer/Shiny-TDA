@@ -25,6 +25,27 @@ USPS = dict(zip("01 02 04 05 06 08 09 10 11 12 13 15 16 17 18 19 20 21 22 23 24 
                 "44 45 46 47 48 49 50 51 53 54 55 56 72".split(),
                 "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
                 "RI SC SD TN TX UT VT VA WA WV WI WY PR".split()))
+STATE_NAMES = dict(zip(USPS, (
+    "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|"
+    "Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|"
+    "Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|"
+    "Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|"
+    "Puerto Rico").split("|")))
+assert len(STATE_NAMES) == len(USPS) and STATE_NAMES["48"] == "Texas"        # zip() truncates silently; this catches a slip
+
+# A clipped geography is a parent geography restricted to one state's own (non-buffer) counties: "national_conus@48".
+# It exists only in the app (no folder on disk); the Basins tab uses it to show the stored national basins state by state.
+CLIP = "@"
+
+
+def clip_id(state_fips: str, parent: str = "national_conus") -> str:
+    return f"{parent}{CLIP}{state_fips}"
+
+
+def split_clip(geo_id: str) -> tuple[str, str | None]:
+    """'national_conus@48' -> ('national_conus', '48'); any other id -> (id, None)."""
+    parent, sep, st = geo_id.partition(CLIP)
+    return (parent, st) if sep else (geo_id, None)
 
 
 def tag(geo_id: str) -> str:
@@ -105,6 +126,9 @@ def geo_label(geo_id: str) -> str:
         return "National (CONUS, CT as one vertex)"
     if geo_id.startswith("state:"):
         return f"{USPS.get(geo_id[6:], geo_id[6:])}: state + out-of-state buffer"
+    parent, st = split_clip(geo_id)
+    if st is not None:
+        return f"{USPS.get(st, st)}: {geo_label(parent)}, clipped to the state"
     return geo_id
 
 
@@ -217,13 +241,21 @@ def es_tests_table(tests: pd.DataFrame, specs: list[str], wild: pd.DataFrame | N
 
 
 def basin_view(table: pd.DataFrame, rule: str = "none") -> pd.DataFrame:
-    """Basins whose peak passes the display rule (G4-a), largest 13+ population first."""
-    return table[rule_mask(table, rule).to_numpy()].sort_values("pop13", ascending=False).reset_index(drop=True)
+    """Basins whose peak passes the display rule (G4-a), largest 13+ population first (in-state population for a clipped view)."""
+    by = "pop13_in_view" if "pop13_in_view" in table else "pop13"
+    return table[rule_mask(table, rule).to_numpy()].sort_values(by, ascending=False).reset_index(drop=True)
 
 
 def basin_table(t: pd.DataFrame) -> pd.DataFrame:
+    """Display table. A clipped view (columns *_in_view) adds the in-state part of each basin; the other columns are the
+    whole basin, which can extend into other states."""
+    clip = {}
+    if "pop13_in_view" in t:
+        clip = {"Peak in state": np.where(t.peak_in_view, "yes", "no"), "Counties in state": t.counties_in_view.to_numpy(),
+                "13+ pop in state": t.pop13_in_view.round().astype("Int64").to_numpy()}
     return pd.DataFrame({
-        "Basin peak": t.peak_name.to_numpy(), "Counties": t.counties.to_numpy(), "13+ pop": t.pop13.round().astype("Int64").to_numpy(),
+        "Basin peak": t.peak_name.to_numpy(), **clip,
+        "Counties": t.counties.to_numpy(), "13+ pop": t.pop13.round().astype("Int64").to_numpy(),
         "% pop in EHE counties": (100 * t.share_pop_ehe_county).round(1).to_numpy(),
         "% pop in any EHE area": (100 * t.share_pop_ehe_any).round(1).to_numpy(),
         "Peak f": t.peak_f.round(3).to_numpy(),
@@ -272,6 +304,10 @@ class Store:
 
     # ---- geography -------------------------------------------------------------------------------------------------
     def geo(self, geo_id: str) -> Geo:
+        parent, st = split_clip(geo_id)
+        if st is not None:
+            return self._memo(("geo", geo_id), lambda: clip_geo(self.geo(parent), st))
+
         def load():
             d = self.derived / "geo" / tag(geo_id)
             verts = ehe_mod.add_flags(pd.read_parquet(d / "vertices.parquet").sort_values("vertex_index").reset_index(drop=True), self.ehe)
@@ -375,8 +411,31 @@ class Store:
             return (pd.read_parquet(fa), pd.read_parquet(ft)) if fa.exists() and ft.exists() else None
         return self._memo(("bas", geo_id, sid), load)
 
+    def basin_states(self) -> dict[str, dict[str, str | None]]:
+        """{state FIPS: {"own": "state:XX" if that geography is built else None, "national": clipped id if the state is in
+        national_conus else None}} for every state the Basins tab can show. Alaska and Hawaii appear only once a state:02 /
+        state:15 geography is built (they are not in national_conus)."""
+        def load():
+            out: dict = {}
+            if "national_conus" in self.geo_ids:
+                for st in sorted(set(self.geo("national_conus").verts.state_fips)):
+                    out[st] = {"own": None, "national": clip_id(st)}
+            for g in self.geo_ids:
+                if g.startswith("state:"):
+                    out.setdefault(g[6:], {"own": None, "national": None})["own"] = g
+            return dict(sorted(out.items(), key=lambda kv: STATE_NAMES.get(kv[0], kv[0])))
+        return self._memo(("basin_states",), load)
+
     def basin_snapshot(self, geo_id: str, sid: str, window: int, year: int) -> tuple[pd.DataFrame, pd.DataFrame] | None:
-        """(assignment in vertex order with a map colour index, basin table) for one snapshot."""
+        """(assignment in vertex order with a map colour index, basin table) for one snapshot.
+        A clipped id ('national_conus@48') returns the parent's snapshot restricted to the state's counties; the table keeps the
+        basins that reach the state, with whole-basin columns as stored plus counties_in_view, pop13_in_view and peak_in_view.
+        Nothing is recomputed: the basins are the parent's, cut at the state line (a basin can drain to a peak in another state).
+        # R: dplyr::semi_join(assign, state_counties) |> count(basin_peak_fips) |> inner_join(table)"""
+        parent, st = split_clip(geo_id)
+        if st is not None:
+            return self._memo(("snap", geo_id, sid, window, year), lambda: self._clip_snapshot(parent, geo_id, sid, window, year))
+
         def load():
             b = self.basins(geo_id, sid)
             if b is None:
@@ -392,6 +451,19 @@ class Store:
             a["colour"] = a.basin_peak_fips.map(map_colouring(a.basin_peak_fips.to_numpy(), g.edges))
             return a, t
         return self._memo(("snap", geo_id, sid, window, year), load)
+
+    def _clip_snapshot(self, parent: str, geo_id: str, sid: str, window: int, year: int):
+        s = self.basin_snapshot(parent, sid, window, year)
+        if s is None:
+            return None
+        g = self.geo(geo_id)
+        a = s[0][s[0].fips.isin(g.fips)].reset_index(drop=True)       # parent vertex order, which the clip preserves
+        assert a.fips.tolist() == g.fips
+        a["vertex_index"] = np.arange(len(a))                          # colours stay the parent's: neighbours still differ
+        inside = a.groupby("basin_peak_fips").agg(counties_in_view=("fips", "size"), pop13_in_view=("pop13", "sum"))
+        t = s[1].merge(inside, left_on="basin_peak_fips", right_index=True, how="inner")
+        t["peak_in_view"] = t.basin_peak_fips.isin(g.fips)
+        return a, t.sort_values("pop13_in_view", ascending=False).reset_index(drop=True)
 
     # ---- vineyards (Phase 5) ---------------------------------------------------------------------------------------
     def vineyard(self, geo_id: str, sid: str, window: int, indicator: str) -> pd.DataFrame | None:
@@ -480,6 +552,25 @@ class Store:
                                       imputed=("imputed", "sum"))
             return q.join(n).reset_index()
         return self._memo(("noise", geo_id, sid, window, indicator), load)
+
+
+def clip_geo(g: Geo, state_fips: str) -> Geo:
+    """The parent geography restricted to one state's own counties (buffer counties dropped), vertices renumbered 0..k-1 in the
+    parent's order, edges kept only between two kept vertices. `names` keeps every parent county, so a basin peak in another
+    state still has a display name.
+    # R: keep <- verts$state_fips == st & !verts$is_buffer; edges[keep[i] & keep[j], ] with new <- cumsum(keep)"""
+    v = g.verts
+    keep = ((v.state_fips == state_fips) & ~v.is_buffer.astype(bool)).to_numpy()
+    if not keep.any():
+        raise KeyError(f"no counties of state {state_fips} in {g.geo_id}")
+    new = np.full(len(keep), -1)
+    new[keep] = np.arange(int(keep.sum()))
+    edges = new[g.edges[keep[g.edges[:, 0]] & keep[g.edges[:, 1]]]]
+    verts = v[keep].reset_index(drop=True).assign(vertex_index=lambda d: np.arange(len(d)))
+    fips = verts.fips.tolist()
+    fs = set(fips)
+    gj = {"type": "FeatureCollection", "features": [ft for ft in g.geojson["features"] if ft["properties"]["fips"] in fs]}
+    return Geo(clip_id(state_fips, g.geo_id), verts, gj, fips, g.names, {f: g.lonlat[f] for f in fips}, {f: g.rings[f] for f in fips}, edges)
 
 
 def map_colouring(labels: np.ndarray, edges: np.ndarray, k: int = 8) -> dict:

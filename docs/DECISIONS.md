@@ -389,3 +389,16 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   economist's guide, memo to Adams, topology study map, proposal. External links marked as checked or unchecked in each file.
 - **P7-b `docs/METHODS.md` completed:** section 1 (the nerve), section 6 (fixed pairs, event study, both bootstraps), 6a
   (vineyards), 6b (distances and the noise floor). `README.md` rewritten.
+
+## 2026-11-15 — Basins tab by state (Claude, at Seth's request; flag any you disagree with)
+- **P6-l The Basins tab asks for a state first.** Its own State picker (prompt, National, then every state with basins) drives
+  the tab; the sidebar Geography still moves the picker (one way), the picker never changes the sidebar. Two sources:
+  **own** = the state's own geography `state:XX` (state + buffer, own complex and EB prior; built for CA only) and
+  **national** = the stored national basins cut at the state line (`national_conus@XX`, `state.clip_geo`), available for all
+  48 lower states and DC with **no recomputation**. A state with its own geography opens on it. In the clipped view the
+  whole-basin columns are the national ones and the table adds the in-state part (counties, 13+ pop, whether the peak is in
+  the state); a basin whose peak is in another state is listed but has no marker. Colours are the national map colouring.
+  Why: Seth asked for every state; the national watershed already assigns every lower-48 county, so the state views of it
+  cost nothing and are exact. They are not the same object as a `state:XX` basin (different prior, no buffer), so the tab
+  labels which one is on screen. **Alaska and Hawaii are not listed:** they are in the panel but not in `national_conus`
+  (contiguous only), and no `state:02` / `state:15` is built. CT is one supervertex; DC is one county.

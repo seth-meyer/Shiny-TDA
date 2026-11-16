@@ -217,6 +217,51 @@ def test_store_basin_snapshots(store):
     assert store.basin_snapshot("national_conus", "bym2", 3, 2014) is None
 
 
+def test_clip_geo_synthetic():
+    """A 2 x 2 grid of counties in two states, edges in a cycle: the clip keeps one state's vertices and the edge between them."""
+    v = pd.DataFrame({"vertex_index": range(4), "fips": ["01001", "01003", "13001", "13003"], "state_fips": ["01", "01", "13", "13"],
+                      "is_buffer": False, "name": ["a", "b", "c", "d"]})
+    g = state.Geo("national_conus", v, {"type": "FeatureCollection", "features": [{"properties": {"fips": f}} for f in v.fips]}, v.fips.tolist(),
+                  dict(zip(v.fips, v.name)), {f: (0.0, 0.0) for f in v.fips}, {f: [] for f in v.fips}, np.array([[0, 1], [1, 2], [2, 3], [3, 0]]))
+    c = state.clip_geo(g, "13")
+    assert c.geo_id == "national_conus@13" and c.fips == ["13001", "13003"] and c.verts.vertex_index.tolist() == [0, 1]
+    assert c.edges.tolist() == [[0, 1]] and len(c.geojson["features"]) == 2 and c.names["01001"] == "a"      # names keep the parent's
+    assert state.split_clip(c.geo_id) == ("national_conus", "13") and state.split_clip("state:06") == ("state:06", None)
+    with pytest.raises(KeyError):
+        state.clip_geo(g, "48")
+
+
+def test_store_basins_by_state(store):
+    """Every state in national_conus can be shown from the stored national basins, cut at the state line (P6-l)."""
+    from modules import basins as mb
+    bs = store.basin_states()
+    nat = store.geo("national_conus")
+    assert set(bs) == set(nat.verts.state_fips) | {g[6:] for g in store.geo_ids if g.startswith("state:")}
+    assert "02" not in bs and "15" not in bs                                       # not in national_conus, no state geography built
+    assert bs["06"]["own"] == "state:06" and mb.resolve(store, "06", "own") == "state:06"
+    assert mb.resolve(store, "06", "national") == "national_conus@06"
+    assert mb.resolve(store, "48", "own") == "national_conus@48"                  # no state:48 built: falls back to the national clip
+    assert mb.resolve(store, "", "own") is None and mb.resolve(store, mb.NATIONAL, "own") == "national_conus"
+    w, y = store.snapshots[0]
+    a0, t0 = store.basin_snapshot("national_conus", "eb_global", w, y)
+    n_in_view = 0
+    for st in bs:
+        gid = state.clip_id(st)
+        g = store.geo(gid)
+        a, t = store.basin_snapshot(gid, "eb_global", w, y)
+        assert a.fips.tolist() == g.fips and set(a.basin_peak_fips) == set(t.basin_peak_fips)
+        assert t.counties_in_view.sum() == len(g.fips) and (t.counties_in_view <= t.counties).all()
+        assert np.allclose(t.pop13_in_view.sum(), a.pop13.sum())
+        assert (a.set_index("fips").basin_peak_fips == a0.set_index("fips").basin_peak_fips[g.fips]).all()   # nothing recomputed
+        whole = t0.set_index("basin_peak_fips").loc[t.basin_peak_fips]                    # whole-basin columns are the national ones
+        assert (whole.counties.to_numpy() == t.counties.to_numpy()).all() and np.allclose(whole.pop13, t.pop13)
+        assert set(t.basin_peak_fips[t.peak_in_view]) == set(a.basin_peak_fips[a.is_peak])
+        assert len(plots.basin_payload(a, t, "basin")["z"]) == len(g.fips)
+        assert list(state.basin_table(state.basin_view(t))).index("Counties in state") == 2
+        n_in_view += len(g.fips)
+    assert n_in_view == len(nat.fips)                                              # the states partition the national map
+
+
 def test_app_never_imports_gudhi_or_streamlit():
     src = "".join(p.read_text() for p in (Path(__file__).resolve().parents[1] / "app").rglob("*.py"))
     for banned in ("import gudhi", "from gudhi", "import streamlit", "gtda"):

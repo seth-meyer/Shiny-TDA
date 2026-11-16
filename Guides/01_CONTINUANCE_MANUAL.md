@@ -13,14 +13,18 @@ so far. **Add states only when Seth names them.** Never batch-build states he ha
 
 ## 1. Where to pick up (rewrite this section every time)
 
-*As of 2026-11-13, end of the build session.*
+*As of 2026-11-15.*
 
 - **Built:** `national_conus` and `state:06` (California), end to end: panel, geography, smoothing, diagrams, basins, fixed
-  pairs, merge trees, vineyards, distances, and all nine app tabs.
-- **Not built:** every other state. Nothing in the code is California-specific except the Phase 4 spike report
-  (`src/tda_panel/spike.py`, section 3), which is a one-off report and is not needed for a new state.
-- **Next action:** wait for Seth to name the next state(s), then follow §4.
-- **Open decisions that affect new states:** none blocking. See §6 for states that need a decision before they are built.
+  pairs, merge trees, vineyards, distances, and all eight app tabs.
+- **Basins tab by state (P6-l, 2026-11-15):** the tab asks for a state first. Every lower-48 state and DC is shown from the
+  stored national basins cut at the state line (`national_conus@XX`, no computation). California also has its own
+  state + buffer basins and opens on them. A state built later with §4 gets the "own" source automatically.
+- **Not built:** state + buffer geographies for every state except California. Seth asked (2026-11-15) to be told before they
+  are run; he has been told and has not yet answered.
+- **Next action:** wait for Seth's answer on running §4 for the other states (and his calls on AK, HI, CT, DC in §6).
+- **Environment note (2026-11-15):** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports
+  GUDHI 3.13, so ★ steps can run here; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
 
 ## 2. Read these first, in this order
 
@@ -63,7 +67,8 @@ Facts that make this cheap:
 - Every pipeline command **loops over all geographies in the config**. Adding a state and re-running a command recomputes the
   existing geographies too (national included). That is slow-ish but safe and idempotent. `smooth` and `persist` accept
   `--geo state:XX` to do one geography; the others do not (add the option if the loop becomes a nuisance; it is a small change).
-- The app needs **no code change** for a new state. Labels come from `state.geo_label()` (USPS code from the FIPS).
+- The app needs **no code change** for a new state. Labels come from `state.geo_label()` (USPS code from the FIPS); the Basins
+  tab's State picker lists the new state's own basins as soon as `Data/derived/geo/state_XX/` and its basin files exist.
 - The panel (`Data/interim/panel_county_year.parquet`) already holds every county in the country. No data step is needed.
 
 ## 4. Procedure: add state XX
@@ -190,3 +195,4 @@ No red error boxes; the server log has no traceback. Then ask Seth to open it on
 - 2026-11-13 — Wild cluster bootstrap and parametric bootstrap in Python (P5-o..q).
 - 2026-11-13 — Phase 5 closed: distances and robustness (P5-r, P5-s). Phase 6 closed: Distances, Merge Tree, Methods tabs;
   geography labels made generic. Phase 7: README, METHODS §1 and §6, five guides in `Guides/`. This manual created.
+- 2026-11-15 — Basins tab asks for a state first; national basins clipped to each lower-48 state and DC (P6-l); tests added.
