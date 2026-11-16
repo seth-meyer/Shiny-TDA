@@ -30,6 +30,8 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   shows a warning on those surfaces (`Store.prior_flag`). Only one hits a basin snapshot: ND 2012–2014.
 - **Reports not regenerated for all geographies:** `reports/{adjacency_validation,basin_snapshots,vineyards,distances}.md`
   still describe national + CA only (the `--geo` runs skip them). `reports/noise_report.md` covers everything on disk.
+- **Basins memo (2026-11-15):** `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` explains the watershed rule with two figures in
+  `Guides/figures/` (illustrative graph) and the Los Angeles/Kern case from `state:06`. Documentation only; no code or data changed.
 - **Next action:** Seth decides on the CT planning regions (above), then looks at a few states on the Mac.
 - **Environment note:** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports GUDHI 3.13, so
   ★ steps ran here in seconds; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
@@ -43,7 +45,8 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 4. This manual, §4 and §6.
 5. Only if needed: `docs/BUILD_PROMPT.md` (the original specification), `docs/METHODS.md` (derivations).
 
-For meaning rather than mechanics: `Guides/02_ECONOMISTS_GUIDE_TO_TDA.md` (terms as the app uses them).
+For meaning rather than mechanics: `Guides/02_ECONOMISTS_GUIDE_TO_TDA.md` (terms as the app uses them);
+`Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` (how the Basins tab assigns counties, and why basins move).
 
 ## 3. How the system is put together (what a new state touches)
 
@@ -222,3 +225,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-15 — P6-m: bold state border on every state map (layout layers); CT old-county vs planning-region data checked.
 - 2026-11-15 — CT-a: Connecticut planning regions replace the supervertex everywhere (2 Census downloads); national, CT, MA, NY,
   RI rebuilt; event study, wild and parametric bootstrap re-run; `--reports` flag; stale-surface guard in the app.
+- 2026-11-15 — `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` + `Guides/figures/basins_fig{1,2}_*.png`: basin memo (docs only).
