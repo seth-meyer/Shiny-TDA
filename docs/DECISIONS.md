@@ -418,3 +418,17 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
 - **S-c DC is a quasi-state, one-county observation:** `state:11` = the District (state and county at once) plus its
   Maryland and Virginia buffer. Its diagrams keep only classes whose peak is DC itself, so the DC view is a statement about
   one county against its neighbours, not a within-state topology.
+
+## 2026-11-15 — State border on every state map; Connecticut data checked (Claude, at Seth's request)
+- **P6-m Bold state border on every state view** (`state:XX` and the clipped `national_conus@XX`): the union of the state's
+  own counties, drawn as a white halo under a 3.2 px near-black line. It is drawn as two `layout.map.layers` (below = ""),
+  not as a trace: plotly re-inserts a restyled choropleth above earlier line traces, so a trace-drawn border ends up under
+  the fill after the first year change (seen in Chrome). A one-entry trace keeps "state border" in the legend.
+  The same re-insertion already puts the fill over the EHE outlines and the red selection outline (pre-existing; not changed).
+- **Connecticut data (answer to Seth, not a decision):** AtlasPlus flags all 8 historical CT counties "Data not available"
+  for HIV diagnoses and prevalence in every year 2008–2024 (136 / 136 rows each); the 9 planning regions carry numbers in
+  every year (diagnoses: 117 published, 36 suppressed of 153). Pre-redistricting county data is therefore not in our source;
+  planning-region data exists for the whole period, not only 2022–2024. Replacing the CT supervertex by the 9 regions (all
+  years, all geographies) would need planning-region polygons (not in `Data/reference`; the 2020 TIGER / cartographic files
+  have the old counties) and 13+ denominators for the regions; the 2025 adjacency file already has their adjacencies. G0-3
+  stands until Seth decides.

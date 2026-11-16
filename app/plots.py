@@ -11,8 +11,31 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
-# Trace positions in a base map.
-T_FILL, T_RURAL, T_EHE, T_SOLID, T_DASH, T_POINTS = range(6)
+# Trace positions in a base map. T_STATE carries the state border only for the legend: the border itself is drawn as two
+# layout map layers (white halo under a bold dark line), because plotly re-inserts a restyled choropleth above earlier line
+# traces, which would bury a trace-drawn border under the fill; layout layers with below="" stay on top of every trace.
+T_FILL, T_RURAL, T_EHE, T_STATE, T_SOLID, T_DASH, T_POINTS = range(7)
+STATE_LINE, STATE_HALO = dict(color="#0b0b0b", width=3.2), dict(color="#ffffff", width=6.5)
+
+
+def state_layers(state_xy: tuple[list, list]) -> list[dict]:
+    """Layout map layers for the state border: halo, then line, both on top of every trace (below="").
+    # R: the equivalent is adding the border last with plotly::add_sf(..., inherit = FALSE) so it is drawn on top."""
+    lines, cur = [], []
+    for x, y in zip(*state_xy):
+        if x is None:
+            if len(cur) > 1:
+                lines.append(cur)
+            cur = []
+        else:
+            cur.append([float(x), float(y)])
+    if len(cur) > 1:
+        lines.append(cur)
+    if not lines:
+        return []
+    src = {"type": "Feature", "properties": {}, "geometry": {"type": "MultiLineString", "coordinates": lines}}
+    return [dict(sourcetype="geojson", source=src, type="line", color=s["color"], line=dict(width=s["width"]), below="")
+            for s in (STATE_HALO, STATE_LINE)]
 
 INK, MUTED, GRID, SURFACE = "#0b0b0b", "#898781", "#e1e0d9", "#fcfcfb"
 SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]          # one hue, light -> dark
@@ -130,9 +153,10 @@ def view_box(geojson: dict, width_px: int = 620, height_px: int = 520) -> dict:
 
 
 def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, list] = ([], []), rural_xy: tuple[list, list] = ([], []),
-             height: int = 560, points_name: str = "peaks", width_px: int = 620) -> go.Figure:
-    """Six traces, in the order T_FILL..T_POINTS. Only trace 0 holds the GeoJSON; the others are outlines / markers.
-    `ehe_xy`, `rural_xy`: (lon, lat) polylines from `outline_xy` / `union_outline`.
+             height: int = 560, points_name: str = "peaks", width_px: int = 620, state_xy: tuple[list, list] = ([], [])) -> go.Figure:
+    """Seven traces, in the order T_FILL..T_POINTS. Only trace 0 holds the GeoJSON; the others are outlines / markers.
+    `ehe_xy`, `rural_xy`, `state_xy`: (lon, lat) polylines from `outline_xy` / `union_outline`; `state_xy` is the state
+    border of a state view (empty for the national map) and is always drawn, bold, above the fill.
     Drawn as a WebGL map on a blank background (style "white-bg"): no tiles and no base-layer download, so the app needs no
     network, and pan / zoom stay smooth with 3,101 polygons. The price is web-Mercator instead of Albers (DECISIONS P6-a).
     # R: plotly::plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))"""
@@ -146,11 +170,13 @@ def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, li
     lon, lat = ehe_xy
     fig.add_trace(go.Scattermap(lon=lon, lat=lat, mode="lines", line=dict(color=INK, width=1.6), hoverinfo="skip",
                                 name="EHE counties", visible=False))
+    lon, lat = state_xy
+    fig.add_trace(go.Scattermap(lon=lon, lat=lat, mode="lines", line=STATE_LINE, hoverinfo="skip", showlegend=bool(lon), name="state border"))
     fig.add_trace(go.Scattermap(lon=[], lat=[], mode="lines", line=dict(color=C_SELECT, width=3.5), hoverinfo="skip", name="peak (solid)"))
     fig.add_trace(go.Scattermap(lon=[], lat=[], mode="lines", line=dict(color=C_SELECT, width=3.5), hoverinfo="skip", name="col (dashed)"))
     fig.add_trace(go.Scattermap(lon=[], lat=[], mode="markers", marker=dict(size=5, color=INK, opacity=0.75),
                                 hovertemplate="%{hovertext}<extra></extra>", name=points_name))
-    fig.update_layout(map=dict(style="white-bg", **view_box(geojson, width_px=width_px, height_px=height - 40)),
+    fig.update_layout(map=dict(style="white-bg", layers=state_layers(state_xy), **view_box(geojson, width_px=width_px, height_px=height - 40)),
                       margin=dict(l=0, r=0, t=0, b=0), height=height, paper_bgcolor=SURFACE, uirevision="keep",
                       legend=dict(orientation="h", y=0, x=0, font=dict(color=INK), bgcolor="rgba(252,252,251,0.8)"), showlegend=True)
     fig.data[T_FILL].showlegend = False

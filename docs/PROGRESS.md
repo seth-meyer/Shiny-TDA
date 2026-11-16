@@ -25,10 +25,12 @@
   by decision (S-a). 427 tests pass; DC, CT, ND, TX and CA checked in Chrome on the Mac, no errors.
 - 15 of 4,800 EB prior fits flagged (small states; list in the continuance manual §7); the app warns on those surfaces.
 - The cross-geography markdown reports still cover national + CA only.
+- Every state map draws its state border in bold (P6-m). CT: AtlasPlus has planning-region data for all years, no
+  old-county data (DECISIONS 2026-11-15).
 
 ## Next action
-**Seth:** open the app on the Mac and look at North Dakota 2012–2014 and Connecticut in Basins and Map ↔ Diagram; say whether
-CT should stay in the menu (its in-state diagrams are always empty).
+**Seth:** decide whether Connecticut's 9 planning regions replace the CT supervertex in every year and geography (needs a
+download of planning-region polygons and population, which Claude will name and size before fetching).
 
 ## Open questions for Seth
 - Keep CT (one supervertex, empty diagrams) in the Geography menu?

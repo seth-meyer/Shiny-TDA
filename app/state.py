@@ -615,6 +615,20 @@ def map_colouring(labels: np.ndarray, edges: np.ndarray, k: int = 8) -> dict:
     return col
 
 
+def state_border(store: Store, geo_id: str) -> tuple[list, list]:
+    """(lon, lat) outer border of the state in a state view: the union of the state's own (non-buffer) counties in `state:XX`,
+    of every county in a clipped view `national_conus@XX`; empty for the national map.
+    # R: sf::st_union(counties[!counties$is_buffer, ]) |> sf::st_boundary()"""
+    def load():
+        from plots import union_outline
+        _, st = split_clip(geo_id)
+        if st is None and not geo_id.startswith("state:"):
+            return [], []
+        v = store.geo(geo_id).verts
+        return union_outline(store.geo(geo_id).rings, v.fips[~v.is_buffer.astype(bool)].tolist())
+    return store._memo(("state_xy", geo_id), load)
+
+
 def ehe_outlines(store: Store, geo_id: str) -> tuple[tuple[list, list], tuple[list, list]]:
     """((lon, lat) outlines of EHE counties, (lon, lat) outer boundaries of the EHE rural states' counties in this geography)."""
     def load():

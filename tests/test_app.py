@@ -85,7 +85,8 @@ def test_map_colouring_separates_neighbours():
 # ---- map builders ----------------------------------------------------------------------------------------------------
 def test_base_map_layout_and_restyle_payloads():
     fig = plots.base_map(GJ, FIPS, NAMES)
-    assert len(fig.data) == 6 and fig.data[plots.T_FILL].type == "choroplethmap" and fig.layout.map.style == "white-bg"
+    assert len(fig.data) == 7 and fig.data[plots.T_FILL].type == "choroplethmap" and fig.layout.map.style == "white-bg"
+    assert not fig.data[plots.T_STATE].lon and not fig.data[plots.T_STATE].showlegend and not fig.layout.map.layers  # no state, no border
     assert sum(t.geojson is not None for t in fig.data if hasattr(t, "geojson")) == 1               # the GeoJSON is sent once
     box = plots.view_box(GJ)
     assert box["center"]["lon"] == pytest.approx(-88.0) and 30 < box["center"]["lat"] < 31
@@ -298,6 +299,23 @@ def test_base_map_from_real_geography(store):
     fig = _map.build(SimpleNamespace(store=store), g, "peaks")
     assert fig.data[plots.T_FILL].meta == "state:06" and len(fig.data[plots.T_FILL].locations) == len(g.fips)
     assert 3 < fig.layout.map.zoom < 8
+    lon = [x for x in fig.data[plots.T_STATE].lon if x is not None]
+    assert lon and fig.data[plots.T_STATE].line.width >= 3 and fig.data[plots.T_STATE].showlegend      # bold border, in the legend
+    halo, line = fig.layout.map.layers                                                                  # drawn as layout layers, on top
+    assert halo.below == "" == line.below and halo.line.width > line.line.width >= 3 and line.color == plots.STATE_LINE["color"]
+    n_pieces = sum(x is None for x in fig.data[plots.T_STATE].lon)
+    assert len(line.source["geometry"]["coordinates"]) == n_pieces
+    v = g.verts
+    assert min(lon) >= v.lon[~v.is_buffer].min() - 1.5 and max(lon) <= -114                          # California's border, not the buffer's
+    assert state.state_border(store, "national_conus") == ([], [])
+
+
+def test_state_border_every_state_view(store):
+    """Every state view has a border; its pieces are few (a state is one polygon plus its islands), not one per county."""
+    for gid in [g for g in store.geo_ids if g.startswith("state:")] + [state.clip_id("48")]:
+        lon, _ = state.state_border(store, gid)
+        pieces = sum(x is None for x in lon)
+        assert lon and 1 <= pieces <= 25, (gid, pieces)
 
 
 # ---- vineyard tab ----------------------------------------------------------------------------------------------------

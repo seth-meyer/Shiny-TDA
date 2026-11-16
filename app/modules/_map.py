@@ -16,7 +16,8 @@ import state
 def build(ctx, geo: state.Geo, points_name: str, height: int = 560, width_px: int = 620) -> go.Figure:
     """The base map as a plain Figure (testable without a Shiny session)."""
     ehe_xy, rural_xy = state.ehe_outlines(ctx.store, geo.geo_id)
-    fig = plots.base_map(geo.geojson, geo.fips, geo.names, ehe_xy, rural_xy, height=height, points_name=points_name, width_px=width_px)
+    fig = plots.base_map(geo.geojson, geo.fips, geo.names, ehe_xy, rural_xy, height=height, points_name=points_name, width_px=width_px,
+                         state_xy=state.state_border(ctx.store, geo.geo_id))
     fig.data[plots.T_FILL].meta = geo.geo_id            # lets a restyle check that it is talking to the right geography
     return fig
 

@@ -22,11 +22,14 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 - **Out by decision (S-a):** Alaska and Hawaii: not EHE jurisdictions, and no shared topology with the contiguous US.
 - **Basins tab (P6-l):** asks for a state first; each state opens on its own state + buffer basins, with the national basins
   clipped to the state as the alternative source.
+- **State border (P6-m):** every state map draws the state's outline in bold (layout layers, on top of the fill).
+- **CT open question:** planning-region data exist for every year; old-county data do not (DECISIONS 2026-11-15). Seth to
+  decide whether the 9 regions replace the supervertex (needs region polygons + denominators: a download).
 - **Flagged, not fixed:** 15 of 4,800 EB prior fits are at the bound or unconverged, all in small states (§7). The app
   shows a warning on those surfaces (`Store.prior_flag`). Only one hits a basin snapshot: ND 2012–2014.
 - **Reports not regenerated for all geographies:** `reports/{adjacency_validation,basin_snapshots,vineyards,distances}.md`
   still describe national + CA only (the `--geo` runs skip them). `reports/noise_report.md` covers everything on disk.
-- **Next action:** Seth looks at a few states on the Mac (`uv run shiny run app/app.py`), starting with ND 2012–2014 and CT.
+- **Next action:** Seth decides on the CT planning regions (above), then looks at a few states on the Mac.
 - **Environment note:** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports GUDHI 3.13, so
   ★ steps ran here in seconds; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
 
@@ -212,3 +215,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-15 — Basins tab asks for a state first; national basins clipped to each lower-48 state and DC (P6-l); tests added.
 - 2026-11-15 — S-a..c: AK and HI out; all 47 other contiguous states and DC built with buffers (`--geo` on every command;
   empty-table fixes; prior-fit warnings in the app; Basins picker notes).
+- 2026-11-15 — P6-m: bold state border on every state map (layout layers); CT old-county vs planning-region data checked.
