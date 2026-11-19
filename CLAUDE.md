@@ -21,6 +21,7 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 5. Reuse before rebuilding (`EXISTING_SCRIPTS`: none).
 6. No heavy compute in the Shiny app; it reads precomputed artifacts.
 7. Git: commit per phase. Never commit `Data/raw`, `Data/interim`, `Data/derived`.
+   Remote: `origin` = https://github.com/seth-meyer/TDA-EHE.git. Claude's shells hold no GitHub credentials: Seth pushes from the Mac.
 8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
 
 ## 3. Environment facts (discovered 2026-11-11)

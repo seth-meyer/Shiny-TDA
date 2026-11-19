@@ -226,3 +226,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-15 — CT-a: Connecticut planning regions replace the supervertex everywhere (2 Census downloads); national, CT, MA, NY,
   RI rebuilt; event study, wild and parametric bootstrap re-run; `--reports` flag; stale-surface guard in the app.
 - 2026-11-15 — `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` + `Guides/figures/basins_fig{1,2}_*.png`: basin memo (docs only).
+- 2026-11-19 — Git remote `origin` = https://github.com/seth-meyer/TDA-EHE.git (added; first push is Seth's, from the Mac).
