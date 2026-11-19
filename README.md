@@ -1,64 +1,138 @@
-# TDA-EHE — topological panel analysis of county HIV data
+# TDA-EHE: the topology of county HIV diagnosis rates, 2008–2024
 
-Persistent homology of smoothed county HIV diagnosis rates, 2008–2024, for the lower 48 states and California, with an
-interactive explorer. Built for Seth Meyer's dissertation work on Ending the HIV Epidemic (EHE).
+TDA-EHE describes the spatial structure of HIV diagnosis rates across U.S. counties, year by year, using persistent homology,
+and serves the results in an interactive Shiny for Python application. It was built for dissertation research on the
+federal *Ending the HIV Epidemic* (EHE) initiative by Seth Meyer, Department of Economics, University of Wisconsin–Milwaukee.
 
-**Status (2026-11-13): v1 complete, Phases 0–7.** What it found is in `Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md`;
-what to do next is in `docs/PROGRESS.md`.
+Treat the smoothed log diagnosis rate as terrain over the county map. Peaks are local maxima of the rate; each peak's
+**prominence** is how far its rate stands above the saddle (the *col*) that separates it from a higher peak. The project
+follows these peaks through time (vineyards), assigns every county to the peak it drains to (basins), records which peak is
+absorbed into which (merge trees), and measures how much of all this is count noise (a parametric-bootstrap noise floor).
 
-## One-command setup (macOS)
+## What it found
+
+- **Descriptively, the structure is informative.** Prominence ranks places by how much they stand out from their
+  surroundings rather than by level, and basins show which designated counties are peaks and which sit on the slopes of
+  another county's peak, sometimes across state lines.
+- **Causally, it is uninformative about EHE.** A fixed-pair event study of prominence (453 peak–col pairs defined on
+  2012–2014; 29 treated, in 18 states) finds no detectable post-2020 change (wild cluster bootstrap p = 0.59). The reason is measurable:
+  the col is usually a small county with suppressed or zero counts, and about two thirds of a prominence coefficient's
+  sampling variance is count noise at the col.
+- **There is a high noise floor.** Redrawing the counts moves a year's national diagram by a median 0.46 log points, more than
+  the typical prominence (≈ 0.4) and the typical year-to-year change (0.39).
+
+Details: [`Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md`](Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md) and
+[`docs/METHODS.md`](docs/METHODS.md) §6. Every decision and its reason is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Coverage
+
+| Geography | What it is |
+|---|---|
+| `national_conus` | The lower 48 states and DC: 3,109 vertices (counties, with Connecticut's nine planning regions). |
+| `state:XX` | Each of the 48 contiguous states and DC, with a ring of out-of-state neighbours as a buffer so border counties are not edges of the map. |
+
+Alaska and Hawaii are left out by design (not EHE jurisdictions; no shared topology with the contiguous U.S.).
+Indicators: HIV diagnoses (primary) and HIV prevalence, ages 13 and over. Smoothing: empirical Bayes with a national
+(global) or neighbourhood (local) prior; 1-, 2- and 3-year pooling windows.
+
+## Data
+
+**Not included.** The county counts come from CDC's AtlasPlus (NCHHSTP) and are not redistributed here. To rebuild, export
+them to `Data/raw/atlas_all.parquet`; `docs/DATA_DICTIONARY.md` documents the expected columns. CDC suppresses counts of
+1 to 4; the pipeline treats them as interval-censored, never as zero.
+
+**Included** in `Data/reference/`: the EHE Phase I jurisdiction list, the FIPS crosswalk, Census population files and
+derived shares. **Downloaded separately:** the Census TIGER/Line and cartographic-boundary county shapefiles. Every
+reference file, with its source URL and access date, is listed in
+[`Data/reference/SOURCES.md`](Data/reference/SOURCES.md).
+
+`Data/raw/`, `Data/interim/` and `Data/derived/` are never committed.
+
+## Setup
+
+Requires [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the event study, R with `arrow`, `dplyr` and `fixest`.
+
 ```bash
-cd ~/Desktop/Workshop/"Shiny Projects"/TDA-EHE
-uv sync                      # R: renv::restore(). Builds .venv from uv.lock (Python 3.12)
+git clone https://github.com/seth-meyer/TDA-EHE.git
+cd TDA-EHE
+uv sync                       # builds .venv from uv.lock, including GUDHI
+uv run pytest -q              # tests that need data or GUDHI skip when they are missing
 ```
 
 ## Run the app
-```bash
-uv run shiny run app/app.py          # then open the address it prints (http://127.0.0.1:8000)
-```
-The app reads `Data/derived/` only and computes nothing heavy. Tabs: Map ↔ Diagram · Basins · Data & Noise · Vineyard ·
-Distances · Event Study · Merge Tree · Methods.
 
-## Rebuild everything (in this order)
-★ = needs GUDHI (installs on the Mac through `uv`; not in Claude's Linux-aarch64 project shell).
-If `uv run tda-panel` reports `No module named tda_panel`, use `cd src && uv run python -m tda_panel.cli <command>`.
+```bash
+uv run shiny run app/app.py   # then open the address it prints (http://127.0.0.1:8000)
+```
+
+The app reads `Data/derived/` only. Pick a geography in the sidebar; the tabs are **Map ↔ Diagram** (click a peak on either
+side to see its peak and col), **Basins**, **Data & Noise** (published, zero, suppressed, by year), **Vineyard**,
+**Distances**, **Event Study** (national), **Merge Tree** and **Methods**.
+
+## Rebuild the pipeline
+
+Run from the project root, in this order. Most commands take `--geo national_conus` or `--geo state:XX` to rebuild one
+geography; without it they loop over every geography in `config/project.yaml`. If `uv run tda-panel` reports
+`No module named tda_panel`, use `cd src && uv run python -m tda_panel.cli <command>`.
+
 ```bash
 uv run python scripts/inventory_atlasplus.py --atlas-dir Data/raw --out docs/DATA_DICTIONARY.md
-uv run python scripts/build_ehe_reference.py          # Data/reference/ehe_phase1.csv
+uv run python scripts/build_ehe_reference.py            # Data/reference/ehe_phase1.csv
 uv run python scripts/build_suppression_profile.py --raw Data/raw/atlas_all.parquet
-uv run tda-panel build-panel      # Data/interim/panel_county_year.parquet
-uv run tda-panel build-geo        # Data/derived/geo/*            (~2 min the first time)
-uv run tda-panel smooth           # Data/derived/smoothed/*       (~1.5 min)
-uv run tda-panel persist      # ★ # Data/derived/diagrams/*       (~15 s)
-uv run tda-panel spike        # ★ # reports/spike_prominence_ehe.md and maps
-uv run tda-panel basins           # Data/derived/basins/*
-uv run tda-panel pairs            # Data/derived/pairs/*          (fixed pairs and the pair panel)
-uv run tda-panel vineyards        # Data/derived/{merge_trees,vineyards}/*  (~30 s; checks union-find against GUDHI's diagrams)
-uv run tda-panel distances    # ★ # Data/derived/distances/*      (~1.5 min)
-Rscript r/event_study_fixed_pairs.R   # Data/derived/event_study/event_study_{coefs,tests}_*  (arrow, dplyr, fixest)
-uv run tda-panel wildboot         # wild cluster bootstrap p-values (~15 min); checks its regression against fixest first
-uv run tda-panel bootstrap --processes 2   # ★ for the distance column; ~20 min; resumes if interrupted
-uv run pytest -q
+uv run tda-panel build-panel        # Data/interim/panel_county_year.parquet
+uv run tda-panel build-geo          # nerve of the county polygons (US cached once, then cut per geography)
+uv run tda-panel smooth             # empirical-Bayes surfaces, noise report
+uv run tda-panel persist            # persistence diagrams, H0 and H1 (GUDHI)
+uv run tda-panel basins             # watershed basins for four periods
+uv run tda-panel pairs              # fixed peak–col pairs and the pair panel
+uv run tda-panel vineyards          # merge trees (union-find, checked against GUDHI) and vineyards
+uv run tda-panel distances          # year × year diagram distances; robustness to the complex
+Rscript r/event_study_fixed_pairs.R # event study → Data/derived/event_study/
+uv run tda-panel wildboot           # wild cluster bootstrap p-values (~15 min)
+uv run tda-panel bootstrap --processes 2   # parametric bootstrap, B = 200 (~20 min; resumes if interrupted)
 ```
-BYM2 (optional, robustness only): `stan/bym2_censored.stan` via cmdstanpy, then `uv run tda-panel bym2-assemble`.
 
-## Where things are
-| Path | What |
+Optional: `uv run tda-panel spike` writes the Phase 4 spike report; BYM2 surfaces come from `stan/bym2_censored.stan` via
+cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
+
+## Repository layout
+
+| Path | Contents |
 |---|---|
-| `CLAUDE.md` | Standing instructions and conventions for Claude sessions. Start here in a new session. |
-| `docs/PROGRESS.md` | Phase checklist, where we left off, the single next action. |
-| `docs/DECISIONS.md` | Every decision and its reason, dated. |
-| `docs/METHODS.md` | Derivations: the complex, prominence, invariance, EB smoothing, the event study and its inference, distances. |
-| `docs/R_PYTHON_ROSETTA.md` | Every Python idiom used here with its R equivalent. |
+| `src/tda_panel/` | The pipeline. `cli.py` lists every command. |
+| `app/` | The Shiny for Python app (`app.py`, `state.py`, `plots.py`, one module per tab). |
+| `r/` | R scripts: the event study and BYM2 smoothing. |
+| `tests/` | pytest suite: topology (shift invariance, stability, union-find against GUDHI), data, smoothing, app. |
+| `config/project.yaml` | Geographies, years, smoothing, suppression interval, display rules. |
+| `docs/METHODS.md` | Derivations: the complex, prominence, invariance, empirical Bayes, the event study and both bootstraps, distances. |
+| `docs/DECISIONS.md` | Dated log of every design decision and its reason. |
+| `docs/PROGRESS.md` | Phase checklist and current state. |
+| `docs/R_PYTHON_ROSETTA.md` | Each Python idiom used here, with its R equivalent. |
 | `docs/BUILD_PROMPT.md` | The original specification. |
-| `Guides/01_CONTINUANCE_MANUAL.md` | How to add the next state. Updated after every session. |
-| `Guides/02_ECONOMISTS_GUIDE_TO_TDA.md` | Terms, definitions and interpretation for an economist. |
-| `Guides/03_MEMO_TO_ADAMS.md` | What the tool is and what it found, with two California examples. |
-| `Guides/04_TOPOLOGY_BASICS_FOR_SETH.md` | A study map of the mathematics, with exercises tied to the code. |
-| `Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md` | The proposed paper: vineyards, basins, noise floor, and the null on prominence. |
-| `reports/` | Generated reports: spike, noise, basins, vineyards, distances, adjacency validation. |
-| `src/tda_panel/` | The pipeline (`cli.py` lists the commands). `app/` the Shiny app. `r/` R scripts. `tests/` pytest. |
+| `reports/` | Generated reports: noise, basins, vineyards, distances, adjacency validation, spike report. |
+| `Guides/` | Plain-language guides (below). |
+| `CLAUDE.md` | Working instructions for AI-assisted sessions on this repository. |
 
-## Ground rules
-Raw data in `Data/raw/` is read-only. `Data/raw`, `Data/interim` and `Data/derived` are never committed. No Streamlit,
-no giotto-tda. Signs are flipped only in `src/tda_panel/filtrations.py`: stored classes are superlevel, birth ≥ death.
+**Guides**
+
+| File | For |
+|---|---|
+| [`01_CONTINUANCE_MANUAL.md`](Guides/01_CONTINUANCE_MANUAL.md) | Extending the project: how a geography is added and checked. |
+| [`02_ECONOMISTS_GUIDE_TO_TDA.md`](Guides/02_ECONOMISTS_GUIDE_TO_TDA.md) | Economists: a two-page digest, then definitions, the project's vocabulary and how to read the app. |
+| [`03_MEMO_TO_ADAMS.md`](Guides/03_MEMO_TO_ADAMS.md) | A memo on what the tool is, what it adds, and two California examples. |
+| [`04_TOPOLOGY_BASICS_FOR_SETH.md`](Guides/04_TOPOLOGY_BASICS_FOR_SETH.md) | A study map of the mathematics, with exercises tied to the code. |
+| [`05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md`](Guides/05_PROPOSAL_DESCRIPTIVE_TOPOLOGY.md) | The proposed paper: vineyards, basins, the noise floor, and the null on prominence. |
+| [`06_MEMO_HOW_BASINS_ARE_BUILT.md`](Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md) | How the watershed basins are constructed, with figures. |
+
+## Conventions
+
+- **Superlevel storage.** Stored classes have birth ≥ death and persistence = birth − death ≥ 0. Signs are flipped in exactly
+  one place, `src/tda_panel/filtrations.py`, and a test checks every stored class.
+- **Vertices** are counties (county equivalents), indexed by FIPS in a stable order per geography.
+- **2020 is its own regime**: flagged everywhere and dropped from the event study.
+- **Diagnoses are not incidence.** Every rate here moves with testing and reporting as well as with transmission.
+
+## Status and licence
+
+Research code, v1 (November 2026). Results are working results, not peer reviewed. No licence has been chosen yet; until
+one is, the default copyright rules apply.
