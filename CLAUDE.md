@@ -20,12 +20,17 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 4. Gates are real: stop at end of Phase 0 and Phase 4 until Seth replies.
 5. Reuse before rebuilding (`EXISTING_SCRIPTS`: none).
 6. No heavy compute in the Shiny app; it reads precomputed artifacts.
-7. Git: commit per phase. Never commit `Data/raw`, `Data/interim`, `Data/derived`.
+7. Git: commit per phase. `Data/raw` IS committed (2 MB; G-1). Never commit `Data/interim` or `Data/derived`: `Data/derived`
+   is published as a GitHub release asset (`data-vN`), rebuilt and re-released when it changes. Run git in Seth's own
+   Terminal: git in the VM shell has crashed (Bus error) on this iCloud-synced folder and damaged the working tree once.
    Remote: `origin` = https://github.com/seth-meyer/TDA-EHE.git. Claude's shells hold no GitHub credentials: Seth pushes from the Mac.
 8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
 
 ## 3. Environment facts (discovered 2026-11-11)
-- Project root on Seth's Mac: `~/Desktop/Workshop/Shiny Projects/TDA-EHE`. Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
+- Project root on Seth's Mac: `~/Workshop/Shiny Projects/TDA-EHE` (moved from `~/Desktop/Workshop/...` by 2026-11-25; the `.venv` was re-synced for the new path). Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
+  After a folder move, `uv sync --reinstall` (entry-point shebangs hold absolute paths) and fix the old path in `.venv/bin/activate*`.
+- **App entry point is `app/tda-app.py`** (renamed from `app/app.py` 2026-11-25, Seth's call): `uv run shiny run app/tda-app.py`.
+  The hyphen makes it unimportable as a module; tests read it as text.
 - **macOS filesystem is case-insensitive: `Data/` and `data/` are the same directory.** Always spell it `Data/` (git in the
   Linux shell is case-sensitive). Outputs: `Data/{reference,interim,derived}`.
 - **Since 2026-11-15 sessions may run directly on the Mac** (darwin): the project `.venv` has GUDHI and R 4.6 + fixest is at
@@ -34,6 +39,8 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
   census.gov / hiv.gov are not reachable from it (PyPI is). Keep virtualenvs **outside** the project folder (`~/.venv-tda` in the VM).
   Seth runs R scripts and `shiny run` on his Mac (`uv sync` builds his own env from `uv.lock`).
 - Deleting files in the mount needs explicit permission; git needs it for its lock files.
+- **iCloud evicts files in this folder** (Optimize Mac Storage): the VM shell cannot read evicted ones ("Resource deadlock
+  avoided"), which is most of `Data/derived` after a few days. `device_stage_files` downloads them; on the Mac they download on first read.
 - **GUDHI has no Linux-aarch64 wheel**, so it cannot be installed in the VM shell. Run GUDHI steps in Claude's cloud workspace
   (x86-64) on staged copies, or on the Mac.
 - **Claude can see the app**: the cloud workspace has Chrome. Stage `app src config tests Data/derived Data/reference/ehe_phase1.csv`
@@ -82,12 +89,12 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 ## 6. Layout
 ```
 CLAUDE.md  README.md  pyproject.toml  uv.lock  config/project.yaml
-Data/raw/             AtlasPlus parquet (read-only, gitignored) + backup/
+Data/raw/             AtlasPlus parquet (read-only, committed) + backup/
 Data/{reference,interim,derived/...}
 src/tda_panel/        config io_atlasplus fips denominators ehe geography complexes smoothing noise
                       filtrations persistence prominence merge_tree vineyards distances fixed_pairs inference cli
 r/                    smooth_bym2.R  event_study_fixed_pairs.R
-app/                  app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,vineyard,distances,event_study,merge_tree,methods}.py
+app/                  tda-app.py state.py plots.py modules/{_map,map_diagram,basins,data_noise,vineyard,distances,event_study,merge_tree,methods}.py
 scripts/inventory_atlasplus.py   reports/   tests/
 docs/                 BUILD_PROMPT METHODS DATA_DICTIONARY GATE0 DECISIONS PROGRESS R_PYTHON_ROSETTA
 Guides/               01_CONTINUANCE_MANUAL (how to add a state) 02_ECONOMISTS_GUIDE 03_MEMO_TO_ADAMS 04_TOPOLOGY_BASICS 05_PROPOSAL

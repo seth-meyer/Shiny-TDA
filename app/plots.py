@@ -136,8 +136,9 @@ def dashed_xy(xy: tuple[list, list], dashes_per_ring: int = 28) -> tuple[list, l
     return lon, lat
 
 
-def view_box(geojson: dict, width_px: int = 620, height_px: int = 520) -> dict:
-    """Center and zoom of a web-Mercator map that shows every feature. World width at zoom z is 512 * 2**z pixels."""
+def geo_bounds(geojson: dict) -> tuple[float, float, float, float]:
+    """(west, east, south, north) of every feature's outer rings, in degrees: the box a map of this geography must show.
+    # R: sf::st_bbox(gj)[c("xmin", "xmax", "ymin", "ymax")]"""
     lon, lat = [], []
     for ft in geojson["features"]:
         g = ft["geometry"]
@@ -145,11 +146,20 @@ def view_box(geojson: dict, width_px: int = 620, height_px: int = 520) -> dict:
             ring = np.asarray(poly[0], dtype=float)
             lon += [ring[:, 0].min(), ring[:, 0].max()]
             lat += [ring[:, 1].min(), ring[:, 1].max()]
-    x0, x1, y0, y1 = min(lon), max(lon), min(lat), max(lat)
+    return float(min(lon)), float(max(lon)), float(min(lat)), float(max(lat))
+
+
+FIT_PAD = 0.12      # zoom levels taken off the exact fit (about 8% margin); the same constant as map_limits.JS
+
+
+def view_box(geojson: dict, width_px: int = 620, height_px: int = 520) -> dict:
+    """Center and zoom of a web-Mercator map that shows every feature: the 1:1 view (P6-n). World width at zoom z is
+    512 * 2**z pixels. The browser recomputes the same zoom from the map's real size (`map_limits.JS`); this is the first frame."""
+    x0, x1, y0, y1 = geo_bounds(geojson)
     merc = lambda p: np.degrees(np.log(np.tan(np.pi / 4 + np.radians(p) / 2)))      # Mercator y, in degrees of longitude
     zoom = min(np.log2(width_px * 360 / (512 * (x1 - x0))), np.log2(height_px * 360 / (512 * (merc(y1) - merc(y0)))))
     yc = np.degrees(2 * np.arctan(np.exp(np.radians((merc(y0) + merc(y1)) / 2))) - np.pi / 2)
-    return dict(center=dict(lon=float((x0 + x1) / 2), lat=float(yc)), zoom=float(zoom) - 0.05)
+    return dict(center=dict(lon=float((x0 + x1) / 2), lat=float(yc)), zoom=float(zoom) - FIT_PAD)
 
 
 def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, list] = ([], []), rural_xy: tuple[list, list] = ([], []),
@@ -159,6 +169,8 @@ def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, li
     border of a state view (empty for the national map) and is always drawn, bold, above the fill.
     Drawn as a WebGL map on a blank background (style "white-bg"): no tiles and no base-layer download, so the app needs no
     network, and pan / zoom stay smooth with 3,101 polygons. The price is web-Mercator instead of Albers (DECISIONS P6-a).
+    `layout.meta.tda_map.fit` is the geography's box: the browser holds zoom between 1:1 (the box fits the window) and 3x,
+    and panning to a quarter-window margin around it (`map_limits.JS`, DECISIONS P6-n).
     # R: plotly::plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))"""
     fig = go.Figure()
     fig.add_trace(go.Choroplethmap(geojson=geojson, locations=fips, featureidkey="properties.fips", z=[0.0] * len(fips),
@@ -177,6 +189,7 @@ def base_map(geojson: dict, fips: list[str], names: dict, ehe_xy: tuple[list, li
     fig.add_trace(go.Scattermap(lon=[], lat=[], mode="markers", marker=dict(size=5, color=INK, opacity=0.75),
                                 hovertemplate="%{hovertext}<extra></extra>", name=points_name))
     fig.update_layout(map=dict(style="white-bg", layers=state_layers(state_xy), **view_box(geojson, width_px=width_px, height_px=height - 40)),
+                      meta={"tda_map": {"fit": list(geo_bounds(geojson))}},     # zoom and pan limits, applied in the browser (P6-n)
                       margin=dict(l=0, r=0, t=0, b=0), height=height, paper_bgcolor=SURFACE, uirevision="keep",
                       legend=dict(orientation="h", y=0, x=0, font=dict(color=INK), bgcolor="rgba(252,252,251,0.8)"), showlegend=True)
     fig.data[T_FILL].showlegend = False

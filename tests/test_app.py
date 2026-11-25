@@ -90,6 +90,8 @@ def test_base_map_layout_and_restyle_payloads():
     assert sum(t.geojson is not None for t in fig.data if hasattr(t, "geojson")) == 1               # the GeoJSON is sent once
     box = plots.view_box(GJ)
     assert box["center"]["lon"] == pytest.approx(-88.0) and 30 < box["center"]["lat"] < 31
+    assert plots.geo_bounds(GJ) == (-90.0, -86.0, 30.0, 31.0)
+    assert fig.layout.meta["tda_map"]["fit"] == [-90.0, -86.0, 30.0, 31.0]                         # the box the browser limits use (P6-n)
 
     s = surface()
     p = plots.surface_payload(s, centered=True, f_median=1.5)
@@ -104,6 +106,35 @@ def test_base_map_layout_and_restyle_payloads():
     for props in (p, p0, st, plots.blank_payload(4)):                                                # every payload applies to trace 0
         fig.data[plots.T_FILL].update(props)
         assert len(fig.data[plots.T_FILL].z) == 4
+
+
+def test_view_box_is_the_one_to_one_view():
+    """1:1 = the zoom at which the box exactly fills the binding side of the window, less FIT_PAD (P6-n). Checked against
+    the definition, not against the formula: at zoom z the world is 512 * 2**z px wide, so the box spans that share of it."""
+    merc = lambda p: np.log(np.tan(np.pi / 4 + np.radians(p) / 2))
+    for gj in (GJ, {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"fips": "x"},
+                                                                "geometry": {"type": "Polygon", "coordinates": square(-72, 41)}}]}):
+        x0, x1, y0, y1 = plots.geo_bounds(gj)
+        for w, h in ((620, 520), (300, 900), (1400, 400)):
+            z = plots.view_box(gj, width_px=w, height_px=h)["zoom"] + plots.FIT_PAD
+            px_w = 512 * 2 ** z * (x1 - x0) / 360                        # box width in pixels at zoom z
+            px_h = 512 * 2 ** z * (merc(y1) - merc(y0)) / (2 * np.pi)    # box height in pixels (Mercator y is in radians)
+            assert max(px_w / w, px_h / h) == pytest.approx(1.0)          # fills one side exactly, fits inside the other
+
+
+def test_map_limits_script():
+    """The browser script carries the decided constants (3x in, 1:1 out, quarter-window pan margin) and goes in the page head."""
+    import map_limits
+    from shiny import ui
+    js = map_limits.JS
+    assert "__" + "MAX_ZOOM_IN__" not in js and "__PAN_MARGIN__" not in js and "__FIT_PAD__" not in js      # every placeholder filled
+    assert "Math.log2(3.0)" in js and "PAN_MARGIN = 0.25;" in js and f"FIT_PAD = {plots.FIT_PAD!r};" in js
+    for call in ("setMinZoom(lim.zFit)", "setMaxZoom(lim.zFit + MAX_ZOOM_IN)", "setMaxBounds(lim.bounds)", "meta.tda_map"):
+        assert call in js
+    dep = ui.TagList(map_limits.head()).render()["dependencies"][0]
+    assert "__tdaMapLimits" in str(dep.head)
+    src = (Path(__file__).resolve().parents[1] / "app" / "tda-app.py").read_text()
+    assert "map_limits.head()" in src                                                               # the app puts it on the page
 
 
 def test_outlines_and_dashes():

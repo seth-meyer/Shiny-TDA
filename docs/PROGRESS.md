@@ -17,23 +17,32 @@
   - [ ] Seth has NOT yet seen Distances, Merge Tree or Methods on the Mac (Claude checked them in headless Chrome)
   - [ ] not built: obs-status transitions view (G0-8); map link from the Merge Tree tab
   - [x] Basins tab asks for a state first (P6-l, 2026-11-15); each state opens on its own state + buffer basins.
+  - [x] Map zoom 1:1 to 3x and pan near the geography on every map (P6-n, 2026-11-20; the STI Forecasting rule).
 - [x] **Connecticut planning regions (CT-a, 2026-11-15)** — replace the supervertex everywhere; event study re-run
 - [x] **States (2026-11-15)** — all 48 contiguous states + DC built with buffers (S-b, S-c); AK and HI out (S-a)
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
-## Where we left off (2026-11-15)
-- **CT-a:** Connecticut's nine planning regions replaced the supervertex in the panel, every complex and the event study
-  (TIGER 2024 polygons for CT only; seam tolerances in `build_nerve`; contacts match the Census 2025 adjacency file).
-  Rebuilt national, CT, MA, NY, RI end to end; R event study, wild bootstrap (B = 9,999) and parametric bootstrap (B = 200)
-  re-run on the Mac. Finding unchanged: post-period p = 0.46 (wild 0.59); noise floor 0.461; consecutive-year H0 distance 0.387.
-- Every state map draws its border in bold (P6-m). 430 tests pass; CT, national, Basins and Event Study checked in Chrome.
-- Not redone: national BYM2 (needs Stan; hidden in the app as stale); the Phase 4 spike report (dated milestone).
+## Where we left off (2026-11-25)
+- **App renamed** `app/app.py` → `app/tda-app.py` (Seth); every reference updated (README, CLAUDE.md, Rosetta, BUILD_PROMPT
+  and its root copy, continuance manual, `tests/test_app.py`, the app's docstring). Project moved to `~/Workshop/...`; the
+  `.venv` launchers pointed at the old `~/Desktop/...` path and were rebuilt (`uv sync --reinstall`). Full suite on the Mac: 432 pass.
+- **P6-n:** every map zooms out no further than 1:1 (its geography, buffer included, just fits the window), in at most 3x,
+  and pans only a quarter-window past the 1:1 frame (`app/map_limits.py`, `plots.base_map` meta). Checked in headless Chrome
+  for national, CA and RI on all three map tabs. 2 tests added to `tests/test_app.py`.
+- The full suite was not run this session: the VM shell cannot read files iCloud has evicted from the Mac (most of
+  `Data/derived`), so only `tests/test_app.py` ran, in the cloud on staged copies (25 pass; the 5 that fail there need data
+  that was not staged). P6-n is not committed yet.
+- Carried from 2026-11-15: CT-a done (national, CT, MA, NY, RI rebuilt; event-study finding unchanged, post-period p = 0.46);
+  national BYM2 and the Phase 4 spike report not redone. Seth had not yet confirmed the CT-a report comparison.
 
 ## Next action
-**Seth:** open the app (`uv run shiny run app/app.py`), pick Connecticut in Map ↔ Diagram and Basins, and compare
-`reports/event_study_fixed_pairs_w1.pdf` with your earlier version, kept as `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`.
+**Seth, in Terminal on the Mac:** `uv run shiny run app/tda-app.py`, zoom and pan a state map (try California and Rhode
+Island), and commit P6-n with the rename (`-A app` stages the deletion of `app/app.py`):
+`git add -A app && git add tests docs Guides CLAUDE.md README.md TDA_EHE_BUILD_PROMPT.md && git commit -m "P6-n: map zoom and pan limits; app entry point renamed to tda-app.py"`
 
 ## Open questions for Seth
+- CT-a report check (the 2026-11-15 next action): does `reports/event_study_fixed_pairs_w1.pdf` read as expected next to
+  `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`?
 - Re-run national BYM2 (Stan) on the new vertex set, or drop BYM2 for national?
 - CT region populations before 2020 hold 2020–24 shares fixed; refine with town-level Census estimates (a download)?
 - Regenerate the cross-geography reports for all 50 geographies, and in what layout?

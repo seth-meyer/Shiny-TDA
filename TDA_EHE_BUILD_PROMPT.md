@@ -270,7 +270,7 @@ tda-ehe/
 │   ├── smooth_bym2.R
 │   └── event_study_fixed_pairs.R
 ├── app/
-│   ├── app.py                    # Shiny Core: App(app_ui, server)
+│   ├── tda-app.py                # Shiny Core: App(app_ui, server)
 │   ├── state.py                  # loads derived artifacts once
 │   ├── plots.py                  # pure plotly figure builders (testable)
 │   └── modules/
@@ -368,7 +368,7 @@ Track every phase as a checklist in `docs/PROGRESS.md`.
 - **Banners:** 2020 regime; diagnoses ≠ incidence; buffer/boundary and imputed/artifact flags shown in tooltips.
 - **Performance:** the app only reads `data/derived/`. Recomputing a single state-year diagram on demand is allowed; nothing heavier is.
 
-*Done when:* `shiny run app/app.py` launches; the core click-through works in both directions for `national_conus` and `state:06`; every tab renders from derived data; and `plots.py` builders have unit tests.
+*Done when:* `shiny run app/tda-app.py` launches; the core click-through works in both directions for `national_conus` and `state:06`; every tab renders from derived data; and `plots.py` builders have unit tests.
 
 **Phase 7 — Docs and handoff.**
 - `METHODS.md`: full derivations of §3.2–3.7 (graduate level, every step shown), the prior art, and open questions (the topological DiD gap, metric choice).

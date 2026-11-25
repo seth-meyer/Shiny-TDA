@@ -456,3 +456,43 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   wild bootstrap p = 0.17. The finding (no detectable EHE effect on prominence) is unchanged. Python matches fixest to 1e-13.
 - **Not redone:** BYM2 for national (Stan not installed here; the stored runs use the old vertex set and are hidden in the app
   by a stale-surface check); the Phase 4 spike report (a dated milestone document; it describes the supervertex design).
+
+## 2026-11-19 — G-1: GitHub, and which data are published (Seth)
+
+- **Remote:** `origin` = https://github.com/seth-meyer/TDA-EHE (first pushed 2026-11-19, merged with GitHub's initial commit).
+- **Ground rule 7 changed.** *Reason (Seth):* every input is publicly retrievable; nothing is confidential. The rule existed
+  for size and churn, not privacy, so it is kept where those apply:
+  - `Data/raw/` is committed (2.2 MB: `atlas_all.parquet` and the pre-Alabama backup). It changes rarely.
+  - `Data/derived/` (184 MB, about 2,300 files, rebuilt by the pipeline) is NOT committed, because each rebuild would add up to
+    that much to the permanent history. It is published as a release asset, `tda-ehe-derived-v1.zip` on release `data-v1`.
+    A rebuild that changes it gets a new release (`data-v2`, ...) and the README's links are updated.
+  - The Census shapefiles and adjacency file (169 MB; two files of about 80 MB) go on the same release as
+    `tda-ehe-reference-v1.zip`: too close to GitHub's per-file limits to commit, and the build needs them.
+  - `Data/interim/` stays local (rebuilt in a minute from `Data/raw`).
+- `docs/BUILD_PROMPT.md` is left as written (it is the original specification); this entry supersedes its rule 7.
+
+## 2026-11-20 — P6-n: map zoom and pan limits (Seth; the STI Forecasting app's rule, D-39 there)
+
+- **P6-n Every map (Map ↔ Diagram, Basins, Data & Noise) zooms out no further than 1:1, in no further than 3× past it, and
+  pans only near its geography.** 1:1 is the view in which the geography's box just fits the map window, less 0.12 zoom
+  levels (about an 8% margin); the maximum is 1:1 + log₂3 zoom levels; panning is held to the 1:1 view widened by a quarter
+  of the window on each side, so the geography can slide a little toward any edge but cannot be lost. Same constants and
+  formula as STI Forecasting.
+- **The box is the whole drawn geography:** for `state:XX`, the state plus its buffer ring (D11); for `national_conus`, the
+  lower 48; for a clipped `national_conus@XX`, the state. *Why:* that is the view the maps already opened on, and the buffer
+  counties are part of the complex (they carry f, peaks and basins), so none of them may become unreachable at the outer limit.
+  The state itself stays marked by its bold border (P6-m).
+- **How:** `plots.base_map` puts the box in `layout.meta.tda_map.fit`. The maps are shinywidgets FigureWidgets, so there is
+  no output binding to extend as in STI; `app/map_limits.py` is one page script that finds each Plotly graph div as it appears
+  and, after every draw, sets MapLibre's minimum zoom, maximum zoom and pan bounds from the map window's real size. A new map
+  (another geography) opens at 1:1. Until the user moves it, a change in the map's size re-fits it; after that only the limits
+  are recomputed (the wheel counts as a move: MapLibre's wheel zoom carries no DOM event, so it is caught separately). When the
+  script re-frames it also updates plotly's record of the view, so a year change keeps the frame, and plotly's double-click
+  goes back to 1:1. `plots.view_box` now uses the same 0.12 margin (`plots.FIT_PAD`, was 0.05), so the server's first frame and
+  the browser's 1:1 agree.
+- **Checked in headless Chrome** (national, CA, RI; Map ↔ Diagram, Data & Noise, Basins): each map opens at 1:1 with the
+  whole box visible and cannot zoom out past it; zoom in stops at exactly log₂3 above it; a far drag stops at the pan bound;
+  a year change keeps a moved view and keeps an unmoved one at 1:1; after a resize the limits follow the new size and a
+  zoomed view is kept; double-click returns to 1:1.
+- **Not changed (pre-existing):** a map does not resize with the browser window until its next redraw (a year or layer change);
+  the limits follow it then.

@@ -1,4 +1,4 @@
-"""TDA-EHE explorer (Shiny for Python, Core API + modules). Run from the project root:  uv run shiny run app/app.py
+"""TDA-EHE explorer (Shiny for Python, Core API + modules). Run from the project root:  uv run shiny run app/tda-app.py
 Reads precomputed artifacts under Data/derived/ only (ground rule 6); never imports GUDHI.
 
 # R: ui <- page_navbar(sidebar = sidebar(...), nav_panel(...)); server <- function(input, output, session) {...}; shinyApp(ui, server)
@@ -15,6 +15,7 @@ sys.path.insert(0, str(_APP.parent / "src"))                        # and `impor
 
 from shiny import App, reactive, render, ui  # noqa: E402
 
+import map_limits  # noqa: E402
 import state  # noqa: E402
 from modules import basins, data_noise, distances, event_study, map_diagram, merge_tree, methods, vineyard  # noqa: E402
 
@@ -62,6 +63,7 @@ app_ui = ui.page_navbar(
     id="tab",
     sidebar=sidebar,
     header=ui.div(
+        map_limits.head(),                                          # zoom 1:1 to 3x and pan near the geography, every map (P6-n)
         ui.div(ui.strong("Diagnoses are not incidence. "),
                "f is the log of a smoothed diagnosis (or prevalence) rate; it moves with testing and reporting as well as with transmission.",
                class_="alert alert-secondary py-1 px-2 mb-1 small"),

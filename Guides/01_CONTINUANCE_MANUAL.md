@@ -14,15 +14,18 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 
 ## 1. Where to pick up (rewrite this section every time)
 
-*As of 2026-11-15.*
+*As of 2026-11-25.*
 
 - **Built, end to end:** `national_conus` and `state:XX` for all 48 contiguous states plus DC (49 state geographies, each with
   its out-of-state buffer, D11): panel, geography, smoothing, diagrams, basins, fixed pairs, merge trees, vineyards,
-  distances; every tab works for every one of them (checked in Chrome for CA, TX, ND, CT, DC). 427 tests pass.
+  distances; every tab works for every one of them (checked in Chrome for CA, TX, ND, CT, DC). 432 tests pass (Mac, 2026-11-25).
 - **Out by decision (S-a):** Alaska and Hawaii: not EHE jurisdictions, and no shared topology with the contiguous US.
 - **Basins tab (P6-l):** asks for a state first; each state opens on its own state + buffer basins, with the national basins
   clipped to the state as the alternative source.
 - **State border (P6-m):** every state map draws the state's outline in bold (layout layers, on top of the fill).
+- **Map limits (P6-n, 2026-11-20):** every map zooms out no further than 1:1 (the state + buffer box fits the window), in at
+  most 3x, and pans a quarter-window past the 1:1 frame. Nothing per state: the box comes from the geography's GeoJSON
+  (`plots.geo_bounds`), so a new or rebuilt state gets the limits automatically. Not yet committed (Seth commits from the Mac).
 - **Connecticut (CT-a, 2026-11-15):** the nine planning regions replaced the supervertex in the panel, every geography and the
   event study. Rebuilt: `_us`, national, CT, MA, NY, RI (the other 44 state geographies are byte-identical); R event study,
   wild bootstrap and parametric bootstrap re-run. National BYM2 is stale (built on the old vertex set) and hidden in the app.
@@ -32,9 +35,11 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   still describe national + CA only (the `--geo` runs skip them). `reports/noise_report.md` covers everything on disk.
 - **Basins memo (2026-11-15):** `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` explains the watershed rule with two figures in
   `Guides/figures/` (illustrative graph) and the Los Angeles/Kern case from `state:06`. Documentation only; no code or data changed.
-- **Next action:** Seth decides on the CT planning regions (above), then looks at a few states on the Mac.
-- **Environment note:** this session ran directly on Seth's Mac (darwin), where the project `.venv` imports GUDHI 3.13, so
-  ★ steps ran here in seconds; `localhost:8765` was Seth's own machine. Check `uname` before assuming the VM of §3.
+- **App entry point (2026-11-25):** `app/tda-app.py` (was `app/app.py`); launch with `uv run shiny run app/tda-app.py`.
+  The project folder is now `~/Workshop/Shiny Projects/TDA-EHE`; the `.venv` was rebuilt for that path.
+- **Next action:** Seth runs the app on the Mac, tries the map limits on a state, and commits P6-n with the rename (`docs/PROGRESS.md`).
+- **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
+  `uname`. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
 ## 2. Read these first, in this order
 
@@ -128,7 +133,7 @@ become meaningful; they are **not implemented** (see §8). Do not fake them.
 state to the `parametrize` list in `tests/test_app.py::test_store_tables_agree_with_each_other` if Seth will keep it.
 
 **Step 8 — Look at it.** Claude can see the app: stage `app src config tests Data/derived Data/reference/ehe_phase1.csv` as one
-tarball into the cloud workspace, `shiny run app/app.py --port 8765`, drive it with Playwright
+tarball into the cloud workspace, `shiny run app/tda-app.py --port 8765`, drive it with Playwright
 (`executable_path="/usr/bin/google-chrome"`, `--no-proxy-server`). Minimum check for a new state: select it; Map ↔ Diagram
 shows a coloured map fitted to the state; click a diagram point and a county; open Basins, Vineyard, Distances, Merge Tree.
 No red error boxes; the server log has no traceback. Then ask Seth to open it on the Mac.
@@ -192,7 +197,7 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
   make them resumable (the parametric bootstrap caches each replicate in `Data/interim/bootstrap_cache/`).
 - **`rm` and git need delete permission** in the mounted folder: ask once per session (`device_request_delete_permission`).
 - **macOS is case-insensitive:** always write `Data/`, never `data/`.
-- **`.pth` files and the editable install:** `app/app.py` puts `src/` on the path itself. If `uv run tda-panel` fails with
+- **`.pth` files and the editable install:** `app/tda-app.py` puts `src/` on the path itself. If `uv run tda-panel` fails with
   `ModuleNotFoundError: tda_panel`, use `cd src && uv run python -m tda_panel.cli <command>`.
 - **GUDHI distances want points above the diagonal.** Stored classes are (birth, death) with birth ≥ death; `distances.distance`
   swaps the columns. Passing them unswapped returns 0 without an error.
@@ -209,6 +214,10 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - **Empty tables lose their dtypes.** A state with no in-state class (CT) or no fixed pair (CT, DC) gives an empty frame whose
   `.map()` results are string-typed, and arithmetic on them fails. Cast with `.astype(float)` (done in `fixed_pairs.define_pairs`
   and `Store.classes`).
+
+- **iCloud evicts files from this folder.** With "Optimize Mac Storage", files not opened lately live only in iCloud; the VM
+  shell then fails to read them ("Resource deadlock avoided"; tar and pandas both fail). `device_stage_files` downloads them
+  (it reports `hydrated`), and anything run on the Mac downloads them on first read.
 
 ## 10. Log (one line per message that changed the project; newest last)
 
@@ -227,3 +236,7 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
   RI rebuilt; event study, wild and parametric bootstrap re-run; `--reports` flag; stale-surface guard in the app.
 - 2026-11-15 — `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` + `Guides/figures/basins_fig{1,2}_*.png`: basin memo (docs only).
 - 2026-11-19 — Git remote `origin` = https://github.com/seth-meyer/TDA-EHE.git (added; first push is Seth's, from the Mac).
+- 2026-11-19 — G-1: `Data/raw` committed; `Data/derived` and the reference shapefiles published as release `data-v1` assets; README rewritten.
+  git in the VM shell crashed twice (Bus error) on this iCloud-synced folder and deleted tracked files once: run git in Seth's Terminal.
+- 2026-11-20 — P6-n: map zoom 1:1 to 3x and pan a quarter-window past the frame, on every map (`app/map_limits.py`; the STI Forecasting rule).
+- 2026-11-25 — App entry point renamed `app/app.py` → `app/tda-app.py` (Seth); all references updated; `.venv` rebuilt after the move to `~/Workshop`.

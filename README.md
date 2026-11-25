@@ -37,16 +37,22 @@ Indicators: HIV diagnoses (primary) and HIV prevalence, ages 13 and over. Smooth
 
 ## Data
 
-**Not included.** The county counts come from CDC's AtlasPlus (NCHHSTP) and are not redistributed here. To rebuild, export
-them to `Data/raw/atlas_all.parquet`; `docs/DATA_DICTIONARY.md` documents the expected columns. CDC suppresses counts of
-1 to 4; the pipeline treats them as interval-censored, never as zero.
+All inputs are public. Four pieces, in two places:
 
-**Included** in `Data/reference/`: the EHE Phase I jurisdiction list, the FIPS crosswalk, Census population files and
-derived shares. **Downloaded separately:** the Census TIGER/Line and cartographic-boundary county shapefiles. Every
-reference file, with its source URL and access date, is listed in
-[`Data/reference/SOURCES.md`](Data/reference/SOURCES.md).
+| What | Where | Size |
+|---|---|---|
+| County counts from CDC AtlasPlus (NCHHSTP), HIV diagnoses and prevalence, 2008–2024 | in the repository: `Data/raw/atlas_all.parquet` (Alabama's HIV rows appended; the file before that edit is in `Data/raw/backup/`) | 1 MB |
+| Reference tables: EHE Phase I list, FIPS crosswalk, Census population files | in the repository: `Data/reference/` | < 1 MB |
+| Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | release [`data-v1`](https://github.com/seth-meyer/TDA-EHE/releases/tag/data-v1): `tda-ehe-reference-v1.zip` | 169 MB |
+| Every derived table the app reads: surfaces, diagrams, basins, pairs, vineyards, distances, event study, bootstraps | release [`data-v1`](https://github.com/seth-meyer/TDA-EHE/releases/tag/data-v1): `tda-ehe-derived-v1.zip` | 150 MB |
 
-`Data/raw/`, `Data/interim/` and `Data/derived/` are never committed.
+Unzip both release files in the repository root; they restore the shapefiles and adjacency file in
+`Data/reference/`, and `Data/derived/`. With
+`Data/derived/` in place the app runs without rebuilding anything. Sources and access dates for every reference file are
+in [`Data/reference/SOURCES.md`](Data/reference/SOURCES.md); `docs/DATA_DICTIONARY.md` documents the raw columns.
+CDC suppresses counts of 1 to 4; the pipeline treats them as interval-censored, never as zero.
+
+`Data/interim/` is not published: `uv run tda-panel build-panel` recreates it in about a minute.
 
 ## Setup
 
@@ -56,13 +62,15 @@ Requires [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the event study
 git clone https://github.com/seth-meyer/TDA-EHE.git
 cd TDA-EHE
 uv sync                       # builds .venv from uv.lock, including GUDHI
-uv run pytest -q              # tests that need data or GUDHI skip when they are missing
+gh release download data-v1   # or download both zips from the release page
+unzip -q tda-ehe-derived-v1.zip && unzip -q tda-ehe-reference-v1.zip
+uv run pytest -q
 ```
 
 ## Run the app
 
 ```bash
-uv run shiny run app/app.py   # then open the address it prints (http://127.0.0.1:8000)
+uv run shiny run app/tda-app.py   # then open the address it prints (http://127.0.0.1:8000)
 ```
 
 The app reads `Data/derived/` only. Pick a geography in the sidebar; the tabs are **Map ↔ Diagram** (click a peak on either
@@ -100,7 +108,7 @@ cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
 | Path | Contents |
 |---|---|
 | `src/tda_panel/` | The pipeline. `cli.py` lists every command. |
-| `app/` | The Shiny for Python app (`app.py`, `state.py`, `plots.py`, one module per tab). |
+| `app/` | The Shiny for Python app (`tda-app.py`, `state.py`, `plots.py`, one module per tab). |
 | `r/` | R scripts: the event study and BYM2 smoothing. |
 | `tests/` | pytest suite: topology (shift invariance, stability, union-find against GUDHI), data, smoothing, app. |
 | `config/project.yaml` | Geographies, years, smoothing, suppression interval, display rules. |

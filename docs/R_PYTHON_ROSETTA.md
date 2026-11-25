@@ -94,7 +94,7 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Tile-free choropleth | `plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))` | `go.Choroplethmap(geojson=gj, locations=fips, z=z, featureidkey="properties.fips")`, `layout.map.style = "white-bg"` |
 | Dissolve polygons to an outline | `sf::st_union(x) |> sf::st_boundary()` | `shapely.ops.unary_union(polys).exterior` |
 | Memoised reader | `memoise::memoise(function(geo, w) arrow::read_parquet(...))` | a dict cache keyed by the arguments (`Store._memo`) |
-| Run the app | `shiny::runApp("app")` | `uv run shiny run app/app.py` (add `--reload` while editing) |
+| Run the app | `shiny::runApp("app")` | `uv run shiny run app/tda-app.py` (add `--reload` while editing) |
 
 ## Added in Phase 5b (union-find, vineyards)
 
@@ -135,3 +135,5 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Regex with a replacement function | `stringr::str_replace_all(x, pattern, function(m) ...)` | `re.compile(pattern).sub(lambda m: ..., x)` |
 | Render markdown in Shiny | `shiny::includeMarkdown()` + `withMathJax()` | `ui.markdown(text)`; formulas protected first (`modules/methods.py`) |
 | Keep None out of NaN | lists keep `NULL`; data-frame columns coerce to `NA` | keep keys in a Python list or an `object` Series; a float column turns `None` into `NaN` |
+| Run JavaScript on every plotly map of the page | `htmlwidgets::onRender(p, "function(el) { ... }")` on each widget | one page script, `ui.head_content(ui.tags.script(js))`, that finds each `.js-plotly-plot` with a `MutationObserver` (`app/map_limits.py`) |
+| Limit a map's zoom and panning | the same MapLibre calls inside `onRender` | `map.setMinZoom(z)`, `map.setMaxZoom(z + Math.log2(3))`, `map.setMaxBounds(box)` on `gd._fullLayout.map._subplot.map` |
