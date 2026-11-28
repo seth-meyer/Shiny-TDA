@@ -1,6 +1,6 @@
-# Raw and generated data are never committed (ground rule 7).
+# Generated data are never committed; Data/raw is committed (ground rule 7, DECISIONS G-1). Data/derived and the
+# reference shapefiles are published as release assets instead (README, "Data").
 # The directory is spelled Data/ on disk; macOS treats data/ as the same path.
-Data/raw/
 Data/interim/
 Data/derived/
 Data/reference/*.zip
