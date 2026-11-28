@@ -22,7 +22,11 @@
 - [x] **States (2026-11-15)** — all 48 contiguous states + DC built with buffers (S-b, S-c); AK and HI out (S-a)
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
-## Where we left off (2026-11-25)
+## Where we left off (2026-11-28)
+- **Licences (L-1):** `LICENSE` (MIT) added for code; derived data and docs are CC BY 4.0 (README "Status and licence",
+  `pyproject.toml` `license`, DECISIONS L-1). Committed and pushed from a cloud clone of the GitHub repo, not the VM.
+- **`Data/raw/` is not on GitHub.** G-1 says it is committed and the README says it is in the repository, but the committed
+  `.gitignore` still ignores it. The Mac has an uncommitted `.gitignore` that fixes this; `Data/raw/` is untracked there.
 - **App renamed** `app/app.py` → `app/tda-app.py` (Seth); every reference updated (README, CLAUDE.md, Rosetta, BUILD_PROMPT
   and its root copy, continuance manual, `tests/test_app.py`, the app's docstring). Project moved to `~/Workshop/...`; the
   `.venv` launchers pointed at the old `~/Desktop/...` path and were rebuilt (`uv sync --reinstall`). Full suite on the Mac: 432 pass.
@@ -31,14 +35,13 @@
   for national, CA and RI on all three map tabs. 2 tests added to `tests/test_app.py`.
 - The full suite was not run this session: the VM shell cannot read files iCloud has evicted from the Mac (most of
   `Data/derived`), so only `tests/test_app.py` ran, in the cloud on staged copies (25 pass; the 5 that fail there need data
-  that was not staged). P6-n is not committed yet.
+  that was not staged). P6-n and the rename were committed and pushed as d477550.
 - Carried from 2026-11-15: CT-a done (national, CT, MA, NY, RI rebuilt; event-study finding unchanged, post-period p = 0.46);
   national BYM2 and the Phase 4 spike report not redone. Seth had not yet confirmed the CT-a report comparison.
 
 ## Next action
-**Seth, in Terminal on the Mac:** `uv run shiny run app/tda-app.py`, zoom and pan a state map (try California and Rhode
-Island), and commit P6-n with the rename (`-A app` stages the deletion of `app/app.py`):
-`git add -A app && git add tests docs Guides CLAUDE.md README.md TDA_EHE_BUILD_PROMPT.md && git commit -m "P6-n: map zoom and pan limits; app entry point renamed to tda-app.py"`
+**Seth, in Terminal on the Mac:** pull the licence commit, then commit the `.gitignore` fix with `Data/raw/` and push:
+`git pull && git add .gitignore Data/raw && git commit -m "G-1: commit Data/raw (the .gitignore still excluded it)" && git push`
 
 ## Open questions for Seth
 - CT-a report check (the 2026-11-15 next action): does `reports/event_study_fixed_pairs_w1.pdf` read as expected next to

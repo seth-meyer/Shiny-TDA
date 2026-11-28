@@ -142,5 +142,13 @@ cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
 
 ## Status and licence
 
-Research code, v1 (November 2026). Results are working results, not peer reviewed. No licence has been chosen yet; until
-one is, the default copyright rules apply.
+Research code, v1 (November 2026). Results are working results, not peer reviewed.
+
+- **Code** (`src/`, `app/`, `r/`, `scripts/`, `stan/`, `tests/`): MIT licence, in [`LICENSE`](LICENSE).
+- **Derived data and documentation** (the `data-v1` release tables, `docs/`, `Guides/`, `reports/`):
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse freely with credit.
+- **Raw inputs** (CDC AtlasPlus counts, Census files, the HHS EHE list) come from U.S. federal sources and are not
+  relicensed here; sources and access dates are in [`Data/reference/SOURCES.md`](Data/reference/SOURCES.md).
+
+Dependencies keep their own licences. GUDHI's code is MIT, but some of its modules depend on GPL libraries such as CGAL
+([GUDHI licensing](https://gudhi.github.io/licensing)); check that before redistributing a bundle that includes it.

@@ -2,6 +2,8 @@
 name = "tda-panel"
 version = "0.0.1"
 description = "Topological panel analysis of county HIV data (EHE) - persistence core, CLI and Shiny for Python app"
+license = "MIT"                 # SPDX expression (PEP 639); derived data and docs are CC BY 4.0, see README
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 # Exact pins live in uv.lock (`uv sync` reproduces them). Lower bounds here only.
 # Licensing: GUDHI core is MIT (some modules pull GPL deps such as CGAL - we use SimplexTree,

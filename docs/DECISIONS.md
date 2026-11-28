@@ -496,3 +496,18 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   zoomed view is kept; double-click returns to 1:1.
 - **Not changed (pre-existing):** a map does not resize with the browser window until its next redraw (a year or layer change);
   the limits follow it then.
+
+## 2026-11-28 — L-1: licences (Seth)
+
+- **Code is MIT** (`LICENSE`; `pyproject.toml` `license = "MIT"`, `license-files`). *Reason:* the aim is reuse and replication
+  by anyone, public agencies and consultancies included; MIT is the most widely recognised permissive licence and matches
+  GUDHI's own.
+- **Derived data and documentation are CC BY 4.0** (the `data-v1` release tables, `docs/`, `Guides/`, `reports/`). *Reason:*
+  MIT is a software licence and fits data and prose badly; CC BY asks only for credit.
+- **Raw inputs are not relicensed:** they come from federal sources (CDC AtlasPlus, Census, HHS) and are credited in
+  `Data/reference/SOURCES.md`.
+- **Ownership:** UW System Administrative Policy 1305 (formerly 190) vests software created as individual scholarship in its
+  creator. This assumes none of the code was written in a paid development role or under a grant with its own IP terms.
+- **GUDHI:** some GUDHI modules depend on GPL code (CGAL, Miniball, PyKeOps). Publishing this repository's source under MIT
+  is unaffected; a packaged bundle that ships GUDHI must follow those terms (see the `pyproject.toml` comment).
+- **Not done:** the `data-v1` release notes do not yet state the data licence.

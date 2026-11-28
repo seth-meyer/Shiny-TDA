@@ -14,7 +14,7 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 
 ## 1. Where to pick up (rewrite this section every time)
 
-*As of 2026-11-25.*
+*As of 2026-11-28.*
 
 - **Built, end to end:** `national_conus` and `state:XX` for all 48 contiguous states plus DC (49 state geographies, each with
   its out-of-state buffer, D11): panel, geography, smoothing, diagrams, basins, fixed pairs, merge trees, vineyards,
@@ -25,7 +25,7 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 - **State border (P6-m):** every state map draws the state's outline in bold (layout layers, on top of the fill).
 - **Map limits (P6-n, 2026-11-20):** every map zooms out no further than 1:1 (the state + buffer box fits the window), in at
   most 3x, and pans a quarter-window past the 1:1 frame. Nothing per state: the box comes from the geography's GeoJSON
-  (`plots.geo_bounds`), so a new or rebuilt state gets the limits automatically. Not yet committed (Seth commits from the Mac).
+  (`plots.geo_bounds`), so a new or rebuilt state gets the limits automatically. Committed and pushed with the rename (d477550).
 - **Connecticut (CT-a, 2026-11-15):** the nine planning regions replaced the supervertex in the panel, every geography and the
   event study. Rebuilt: `_us`, national, CT, MA, NY, RI (the other 44 state geographies are byte-identical); R event study,
   wild bootstrap and parametric bootstrap re-run. National BYM2 is stale (built on the old vertex set) and hidden in the app.
@@ -37,9 +37,15 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   `Guides/figures/` (illustrative graph) and the Los Angeles/Kern case from `state:06`. Documentation only; no code or data changed.
 - **App entry point (2026-11-25):** `app/tda-app.py` (was `app/app.py`); launch with `uv run shiny run app/tda-app.py`.
   The project folder is now `~/Workshop/Shiny Projects/TDA-EHE`; the `.venv` was rebuilt for that path.
-- **Next action:** Seth runs the app on the Mac, tries the map limits on a state, and commits P6-n with the rename (`docs/PROGRESS.md`).
+- **Licences (L-1, 2026-11-28):** code MIT (`LICENSE`, `pyproject.toml`); derived data and docs CC BY 4.0 (README,
+  "Status and licence"). The `data-v1` release notes do not state the data licence yet.
+- **Flagged, not fixed — `Data/raw/` is not on GitHub.** G-1 (2026-11-19) says it is committed, and the README says it is in
+  the repository, but the committed `.gitignore` still ignores `Data/raw/`. Seth's Mac has an uncommitted `.gitignore` that
+  fixes this, and `Data/raw/` shows as untracked there. Without it a fresh clone cannot run `build-panel`.
+- **Next action:** Seth, in Terminal on the Mac: `git pull`, then commit the `.gitignore` fix with `Data/raw/` and push (`docs/PROGRESS.md`).
 - **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
-  `uname`. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
+  `uname`. The 2026-11-28 session committed L-1 from a cloud clone of the GitHub repo (never git in the VM), so the Mac
+  must `git pull` before its next commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
 ## 2. Read these first, in this order
 
@@ -240,3 +246,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
   git in the VM shell crashed twice (Bus error) on this iCloud-synced folder and deleted tracked files once: run git in Seth's Terminal.
 - 2026-11-20 — P6-n: map zoom 1:1 to 3x and pan a quarter-window past the frame, on every map (`app/map_limits.py`; the STI Forecasting rule).
 - 2026-11-25 — App entry point renamed `app/app.py` → `app/tda-app.py` (Seth); all references updated; `.venv` rebuilt after the move to `~/Workshop`.
+- 2026-11-28 — L-1: `LICENSE` (MIT) for code; CC BY 4.0 for derived data and docs; README "Status and licence" and `pyproject.toml` `license` updated. Committed and pushed from a cloud clone; flagged that `Data/raw/` was never committed (G-1).
