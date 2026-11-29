@@ -1,7 +1,7 @@
 # Deployment: GitHub → Posit Connect Cloud, data in Cloudflare R2 (G-3)
 
 How Shiny-TDA runs publicly, where its data lives, and how a data release is made. Decision log entry: `docs/DECISIONS.md`
-G-3 (2026-11-29). The same architecture serves Shiny-HIV-Econometrics (`stif`); the two apps share the bucket and the
+G-3 (2026-11-29). The same architecture serves Shiny-HIV (dataset `shiny-hiv`); the two apps share the bucket and the
 data-layer interface, not code (each repository has its own identical copy of `data_access.py`).
 
 ## Architecture
