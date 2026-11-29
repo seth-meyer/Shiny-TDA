@@ -551,3 +551,15 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
 - **Folder:** `~/Workshop/Shiny Projects/Shiny TDA` → `.../Shiny-TDA`. The frozen `TDA-EHE` folder keeps its name.
 - **Data release:** republished as `shiny-tda/v1.0.0` (same bytes as `tda-ehe/v1.0.0`, which was deleted: no deployed app
   read it). The app pins `shiny-tda`. The GitHub repository was already Shiny-TDA.
+
+## 2026-11-29 — G-5: deployed to Posit Connect Cloud from the command line (Seth)
+
+- **Live:** https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/ (account `seth-meyer`, Free plan,
+  public), deployed with rsconnect-python 1.34.1 (`scripts/deploy_connect_cloud.sh`; Seth: "push it to posit by CLI").
+  Not linked to GitHub: pushing to `main` does not redeploy; running the script does, to the same content.
+- **Bundle:** code only (about 1 MB): `Data/`, `reports/`, `tests/`, `Guides/` and build outputs excluded; variables
+  `DATA_MODE=remote`, `DATA_BASE_URL` (r2.dev for now). Python 3.12 from the new `.python-version` (rsconnect's
+  `--override-python-version` is deprecated).
+- **Checked hosted:** footer `data release shiny-tda v1.0.0`, map and diagram render, two sessions at once, republish keeps
+  the URL, framing allowed. Before deploying, the committed code alone (no `Data/` at all) ran in remote mode.
+- **Fixed on the way:** the navbar title still said TDA-EHE (`shiny-tda-app.py`); now Shiny-TDA.

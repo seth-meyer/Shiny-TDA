@@ -50,8 +50,8 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   "Status and licence"). The `data-v1` release notes do not state the data licence yet.
 - **`Data/raw/` is on GitHub** (41d42aa, pushed): the `.gitignore` fix and `Data/raw/` are committed, so a fresh clone can run `build-panel`.
 - **CT-a report check:** closed by Seth (2026-11-29); the `before_CT-a` PDF was deleted, not committed.
-- **Next action:** Seth: deploy on Posit Connect Cloud with the settings in `docs/DEPLOYMENT.md` (primary file `shiny-tda-app.py`,
-  Python 3.12, `DATA_MODE=remote`, `DATA_BASE_URL`), then check the sidebar reads `data release shiny-tda v1.0.0`.
+- **Live (G-5):** https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/; redeploy with `scripts/deploy_connect_cloud.sh` (a push does not redeploy).
+- **Next action:** Seth: open the live app from the website and click through Basins and Event Study.
 - **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
   `uname`. The 2026-11-29 session ran on the Mac; local `main` matched GitHub (41d42aa) before its commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
@@ -258,3 +258,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-29 — G-2: GitHub repo renamed `TDA-EHE` → `Shiny-TDA` (Seth); `origin` re-pointed on the Mac; README, CLAUDE.md, DECISIONS updated.
 - 2026-11-29 — G-3: primary repo moved to `Shiny TDA/` (clone + `Data/`); data release `tda-ehe/v1.0.0` published to R2 and verified file by file; `app/data_access.py` (local/remote), root `app.py`, `requirements.txt` (`app` group), `scripts/data_release.py`, `docs/DEPLOYMENT.md`; CT-a check closed.
 - 2026-11-29 — G-4: project renamed Shiny-TDA; entry point `shiny-tda-app.py` at the root (no `app.py`); folder `Shiny-TDA/`; data release republished as `shiny-tda/v1.0.0`; `tda_panel` package kept.
+- 2026-11-29 — G-5: deployed to Posit Connect Cloud with rsconnect-python (CLI); `.python-version` 3.12; navbar title Shiny-TDA; website links the app.

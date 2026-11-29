@@ -1,5 +1,7 @@
 # Shiny-TDA: the topology of county HIV diagnosis rates, 2008–2024
 
+**Live app:** https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/ · project page and citation: https://seth-meyer.github.io/projects/shiny-tda.html
+
 Shiny-TDA describes the spatial structure of HIV diagnosis rates across U.S. counties, year by year, using persistent homology,
 and serves the results in an interactive Shiny for Python application. It was built for dissertation research on the
 federal *Ending the HIV Epidemic* (EHE) initiative by Seth Meyer, Department of Economics, University of Wisconsin–Milwaukee.

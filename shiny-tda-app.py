@@ -61,7 +61,7 @@ app_ui = ui.page_navbar(
     ui.nav_panel("Event Study", event_study.panel_ui("es")),
     ui.nav_panel("Merge Tree", merge_tree.panel_ui("mt")),
     ui.nav_panel("Methods", methods.panel_ui()),
-    title="TDA-EHE",
+    title="Shiny-TDA",
     id="tab",
     sidebar=sidebar,
     header=ui.div(

@@ -9,7 +9,7 @@ data-layer interface, not code (each repository has its own identical copy of `d
 | Piece | What | Where |
 |---|---|---|
 | Source code | this repository (primary, pushed from `~/Workshop/Shiny Projects/Shiny-TDA`) | https://github.com/seth-meyer/Shiny-TDA |
-| App hosting | Posit Connect Cloud, deployed from `main` | `https://<content-id>.share.connect.posit.cloud` (set at first deploy) |
+| App hosting | Posit Connect Cloud (account `seth-meyer`, Free), deployed with rsconnect-python: `scripts/deploy_connect_cloud.sh` | https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/ (content `01a2296d-9a8e-4945-0db3-c7cd10cc256e`) |
 | Data | immutable release `shiny-tda/v1.0.0` in R2 bucket `research-data` (public, read-only) | dev URL `https://pub-d10927e51f394326bd9e45b781816306.r2.dev/shiny-tda/v1.0.0/` |
 | Data layer | `app/data_access.py`: local `Data/` (default) or the remote release through DuckDB `httpfs` | `app/state.py` (`Store.data`) |
 | Website | project page `projects/shiny-tda.qmd` | https://seth-meyer.github.io/projects/shiny-tda.html |
@@ -40,6 +40,25 @@ whose columns `A_ml` and `a_ml` differ only in case (DuckDB matches names case-i
 Every table is memoised by `Store`, as before, so each file is fetched at most once per process.
 
 ## Posit Connect Cloud settings
+
+**Live since 2026-11-29 (G-5):** https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/, public. Deployed from the command line with rsconnect-python (not
+through the GitHub integration, so pushing to `main` does **not** redeploy). To redeploy after a code change:
+
+```bash
+scripts/deploy_connect_cloud.sh
+```
+
+It runs `rsconnect deploy shiny .` with the entry point, the variables below and the exclusions (no data, reports,
+tests or build outputs go up; the bundle is about 1-2 MB), and updates the same content through the record in
+`rsconnect-python/` (git-ignored). One-time setup on a new machine: `uv tool install rsconnect-python`, then
+`rsconnect add --connect-cloud --account seth-meyer --name connect-cloud` (browser sign-in; the credential is kept
+by rsconnect, never in the repository). Python 3.12 comes from `.python-version`.
+
+Hosted checks (2026-11-29): the page returns 200; the sidebar reads `Shiny-TDA 0.0.1 · data release shiny-tda v1.0.0`; the Map ↔ Diagram tab renders its map and diagram;
+two sessions at once each connect with no output errors; a republish keeps the same URL. The app URL sends no
+`X-Frame-Options` or CSP `frame-ancestors` header, so it can be embedded (the Connect Cloud wrapper page cannot).
+
+The same settings, if you ever switch to the GitHub integration instead (Publish → Shiny in the web UI):
 
 1. Publish → Shiny → repository `seth-meyer/Shiny-TDA`, branch `main`, **primary file `shiny-tda-app.py`** (the app itself, at the root;
    a hyphenated module name imports fine).
@@ -115,7 +134,7 @@ dates, licence (derived data CC BY 4.0, L-1), producing commit and creation time
 | `requirements.txt`, entry point, Python version | done (`shiny-tda-app.py`, 3.12) |
 | Custom data domain; r2.dev for development only | **open**: the Cloudflare account has no domain (zone) yet |
 | Cache headers for immutable releases | **open**: set with a Cache Rule on the custom domain (`cf` uploads cannot set `Cache-Control`; r2.dev is not CDN-cached) |
-| Deploy, test on Connect Cloud (restart, republish, concurrent sessions, outbound HTTPS, iframe headers) | **open**: Seth's step in the Connect Cloud UI |
+| Deploy and test on Connect Cloud (start-up, data, two sessions, republish, iframe headers) | done 2026-11-29: https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/ |
 | Website: app link, embed | project page live (versions, data release, sources, citation) and linked from Research; the app link and embed are commented until the app URL exists |
 
 ## Open items
@@ -124,8 +143,7 @@ dates, licence (derived data CC BY 4.0, L-1), producing commit and creation time
    (`cf r2 buckets domains custom create research-data ...`), add a Cache Rule for `/*/v*/*` (Edge and Browser TTL one
    year: the paths are immutable), then set `DATA_BASE_URL` to it on Connect Cloud and disable r2.dev. r2.dev is
    rate-limited and meant for development.
-2. **Deploy** with the settings above, then measure start-up and first-view latency there (the numbers above are from a
-   home connection).
-3. **Embedding:** Connect Cloud's docs do not say whether apps may be framed. After the deploy, check the app's response
-   headers (`curl -sI <app URL>`: `X-Frame-Options`, CSP `frame-ancestors`); the website keeps a full-screen link
-   either way, and the iframe snippet is commented in `projects/shiny-tda.qmd`.
+2. **Measure on Connect Cloud** (deployed 2026-11-29): start-up and first-view latency and memory there, from the
+   content's metrics in the Connect Cloud UI (the numbers above are from a home connection).
+3. **Embedding:** allowed (no framing headers on the app URL). The website links the app instead, on purpose: an
+   embed starts an app session on every page view. The iframe snippet is ready, commented, in `projects/shiny-tda.qmd`.

@@ -23,6 +23,8 @@
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
 ## Where we left off (2026-11-29)
+- **Live on Posit Connect Cloud (G-5):** https://01a2296d-9a8e-4945-0db3-c7cd10cc256e.share.connect.posit.cloud/ (CLI deploy, `scripts/deploy_connect_cloud.sh`); linked from the
+  website's Research and project pages. Hosted checks passed (footer, views, two sessions, republish).
 - **Renamed (G-4):** project Shiny-TDA; entry point `shiny-tda-app.py` at the root; folder `Shiny-TDA/`; data
   release `shiny-tda/v1.0.0` (the `tda-ehe` copy deleted). The `tda_panel` package is unchanged.
 - **Public deployment set up (G-3):** this folder (`Shiny TDA/`) is now the primary repository. Data release
@@ -47,9 +49,8 @@
   `before_CT-a` comparison PDF was deleted, not committed.
 
 ## Next action
-**Seth:** deploy on Posit Connect Cloud (Publish → Shiny → `seth-meyer/Shiny-TDA`, `main`, primary file `shiny-tda-app.py`,
-Python 3.12, variables `DATA_MODE=remote` and `DATA_BASE_URL`; `docs/DEPLOYMENT.md`) and confirm the sidebar footer reads
-`data release shiny-tda v1.0.0`.
+**Seth:** open the live app from https://seth-meyer.github.io/projects/shiny-tda.html and click through Basins and
+Event Study; then decide the data domain (the open question below).
 
 ## Open questions for Seth
 - Which domain should serve the data release in production (r2.dev is development-only)? It needs a domain on Cloudflare.
