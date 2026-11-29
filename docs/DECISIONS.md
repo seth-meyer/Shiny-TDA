@@ -539,3 +539,15 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
 - **Hosting:** Posit Connect Cloud from GitHub (`app.py` loads `app/tda-app.py`; Python 3.12; `requirements.txt` from the
   new `app` dependency group). Settings and open items: `docs/DEPLOYMENT.md`. Not yet deployed; no custom data domain yet
   (r2.dev is for development only).
+
+## 2026-11-29 — G-4: the project is Shiny-TDA; one entry file at the root (Seth)
+
+- **Names:** project, README, CLAUDE.md and app title Shiny-TDA (was TDA-EHE); `pyproject.toml` name `shiny-tda` (was
+  `tda-panel`). Kept on purpose: the Python package `tda_panel` and its `tda-panel` CLI (Seth: rename names and files,
+  not packages), "TDA" where it names the method, and dated records (DECISIONS, PROGRESS history, BUILD_PROMPT, the memos).
+- **Entry point:** `app/tda-app.py` → `shiny-tda-app.py` at the root, which puts `app/` and `src/` on the path itself; the
+  separate `app.py` loader is gone. It is Connect Cloud's primary file (a hyphenated module imports fine: checked with
+  `importlib` and uvicorn's `shiny-tda-app:app`).
+- **Folder:** `~/Workshop/Shiny Projects/Shiny TDA` → `.../Shiny-TDA`. The frozen `TDA-EHE` folder keeps its name.
+- **Data release:** republished as `shiny-tda/v1.0.0` (same bytes as `tda-ehe/v1.0.0`, which was deleted: no deployed app
+  read it). The app pins `shiny-tda`. The GitHub repository was already Shiny-TDA.

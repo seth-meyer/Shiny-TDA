@@ -94,7 +94,7 @@ Seeded from the build prompt (Appendix B); extended as the code base grows.
 | Tile-free choropleth | `plot_ly(type = "choroplethmap", geojson = gj, locations = fips, z = z) |> layout(map = list(style = "white-bg"))` | `go.Choroplethmap(geojson=gj, locations=fips, z=z, featureidkey="properties.fips")`, `layout.map.style = "white-bg"` |
 | Dissolve polygons to an outline | `sf::st_union(x) |> sf::st_boundary()` | `shapely.ops.unary_union(polys).exterior` |
 | Memoised reader | `memoise::memoise(function(geo, w) arrow::read_parquet(...))` | a dict cache keyed by the arguments (`Store._memo`) |
-| Run the app | `shiny::runApp("app")` | `uv run shiny run app/tda-app.py` (add `--reload` while editing) |
+| Run the app | `shiny::runApp("app")` | `uv run shiny run shiny-tda-app.py` (add `--reload` while editing) |
 
 ## Added in Phase 5b (union-find, vineyards)
 

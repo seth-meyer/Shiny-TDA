@@ -1,4 +1,4 @@
-# Continuance Manual — the state geographies of TDA-EHE
+# Continuance Manual — the state geographies of Shiny-TDA
 
 **Audience:** Claude (Opus 5.5 or later) working with Seth Meyer in a new session.
 **Goal:** Seth can pick any state in the app's Geography menu and inspect it with every tab. Since 2026-11-15 every contiguous
@@ -17,7 +17,7 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 *As of 2026-11-29.*
 
 - **GitHub (G-2, 2026-11-29):** the repository is now `seth-meyer/Shiny-TDA`; `origin` = https://github.com/seth-meyer/Shiny-TDA.git.
-  The local folder is still `TDA-EHE`. README clone and release links and CLAUDE.md use the new name.
+  The primary folder is now `Shiny-TDA/` (G-3, G-4). README clone and release links and CLAUDE.md use the new name.
 
 - **Built, end to end:** `national_conus` and `state:XX` for all 48 contiguous states plus DC (49 state geographies, each with
   its out-of-state buffer, D11): panel, geography, smoothing, diagrams, basins, fixed pairs, merge trees, vineyards,
@@ -38,20 +38,20 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   still describe national + CA only (the `--geo` runs skip them). `reports/noise_report.md` covers everything on disk.
 - **Basins memo (2026-11-15):** `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` explains the watershed rule with two figures in
   `Guides/figures/` (illustrative graph) and the Los Angeles/Kern case from `state:06`. Documentation only; no code or data changed.
-- **App entry point (2026-11-25):** `app/tda-app.py` (was `app/app.py`); launch with `uv run shiny run app/tda-app.py`.
-  Deployment entry point: `app.py` at the root (loads `app/tda-app.py`; G-3).
-- **Project folder (G-3, 2026-11-29):** `~/Workshop/Shiny Projects/Shiny TDA` is the primary repository (a clone of
+- **App entry point (G-4, 2026-11-29):** `shiny-tda-app.py` at the root (was `app/tda-app.py`, before that `app/app.py`); launch with
+  `uv run shiny run shiny-tda-app.py`. It is also the deployment entry point (no separate `app.py`).
+- **Project folder (G-3, G-4, 2026-11-29):** `~/Workshop/Shiny Projects/Shiny-TDA` is the primary repository (a clone of
   `seth-meyer/Shiny-TDA` with `Data/` copied in); all pushes come from here. It has no `.venv` yet: run `uv sync`.
   `~/Workshop/Shiny Projects/TDA-EHE` is a frozen copy.
-- **Public deployment (G-3):** data release `tda-ehe/v1.0.0` in R2 bucket `research-data` (every file verified identical
+- **Public deployment (G-3):** data release `shiny-tda/v1.0.0` in R2 bucket `research-data` (every file verified identical
   to the local reads); `app/data_access.py` switches local/remote with `DATA_MODE`; Posit Connect Cloud settings in
   `docs/DEPLOYMENT.md`. Not deployed yet; no custom data domain yet.
 - **Licences (L-1, 2026-11-28):** code MIT (`LICENSE`, `pyproject.toml`); derived data and docs CC BY 4.0 (README,
   "Status and licence"). The `data-v1` release notes do not state the data licence yet.
 - **`Data/raw/` is on GitHub** (41d42aa, pushed): the `.gitignore` fix and `Data/raw/` are committed, so a fresh clone can run `build-panel`.
 - **CT-a report check:** closed by Seth (2026-11-29); the `before_CT-a` PDF was deleted, not committed.
-- **Next action:** Seth: deploy on Posit Connect Cloud with the settings in `docs/DEPLOYMENT.md` (primary file `app.py`,
-  Python 3.12, `DATA_MODE=remote`, `DATA_BASE_URL`), then check the sidebar reads `data release tda-ehe v1.0.0`.
+- **Next action:** Seth: deploy on Posit Connect Cloud with the settings in `docs/DEPLOYMENT.md` (primary file `shiny-tda-app.py`,
+  Python 3.12, `DATA_MODE=remote`, `DATA_BASE_URL`), then check the sidebar reads `data release shiny-tda v1.0.0`.
 - **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
   `uname`. The 2026-11-29 session ran on the Mac; local `main` matched GitHub (41d42aa) before its commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
@@ -147,7 +147,7 @@ become meaningful; they are **not implemented** (see §8). Do not fake them.
 state to the `parametrize` list in `tests/test_app.py::test_store_tables_agree_with_each_other` if Seth will keep it.
 
 **Step 8 — Look at it.** Claude can see the app: stage `app src config tests Data/derived Data/reference/ehe_phase1.csv` as one
-tarball into the cloud workspace, `shiny run app/tda-app.py --port 8765`, drive it with Playwright
+tarball into the cloud workspace, `shiny run shiny-tda-app.py --port 8765`, drive it with Playwright
 (`executable_path="/usr/bin/google-chrome"`, `--no-proxy-server`). Minimum check for a new state: select it; Map ↔ Diagram
 shows a coloured map fitted to the state; click a diagram point and a county; open Basins, Vineyard, Distances, Merge Tree.
 No red error boxes; the server log has no traceback. Then ask Seth to open it on the Mac.
@@ -211,7 +211,7 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
   make them resumable (the parametric bootstrap caches each replicate in `Data/interim/bootstrap_cache/`).
 - **`rm` and git need delete permission** in the mounted folder: ask once per session (`device_request_delete_permission`).
 - **macOS is case-insensitive:** always write `Data/`, never `data/`.
-- **`.pth` files and the editable install:** `app/tda-app.py` puts `src/` on the path itself. If `uv run tda-panel` fails with
+- **`.pth` files and the editable install:** `shiny-tda-app.py` puts `app/` and `src/` on the path itself. If `uv run tda-panel` fails with
   `ModuleNotFoundError: tda_panel`, use `cd src && uv run python -m tda_panel.cli <command>`.
 - **GUDHI distances want points above the diagonal.** Stored classes are (birth, death) with birth ≥ death; `distances.distance`
   swaps the columns. Passing them unswapped returns 0 without an error.
@@ -257,3 +257,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-28 — L-1: `LICENSE` (MIT) for code; CC BY 4.0 for derived data and docs; README "Status and licence" and `pyproject.toml` `license` updated. Committed and pushed from a cloud clone; flagged that `Data/raw/` was never committed (G-1).
 - 2026-11-29 — G-2: GitHub repo renamed `TDA-EHE` → `Shiny-TDA` (Seth); `origin` re-pointed on the Mac; README, CLAUDE.md, DECISIONS updated.
 - 2026-11-29 — G-3: primary repo moved to `Shiny TDA/` (clone + `Data/`); data release `tda-ehe/v1.0.0` published to R2 and verified file by file; `app/data_access.py` (local/remote), root `app.py`, `requirements.txt` (`app` group), `scripts/data_release.py`, `docs/DEPLOYMENT.md`; CT-a check closed.
+- 2026-11-29 — G-4: project renamed Shiny-TDA; entry point `shiny-tda-app.py` at the root (no `app.py`); folder `Shiny-TDA/`; data release republished as `shiny-tda/v1.0.0`; `tda_panel` package kept.

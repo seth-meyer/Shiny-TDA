@@ -1,5 +1,5 @@
 [project]
-name = "tda-panel"
+name = "shiny-tda"
 version = "0.0.1"
 description = "Topological panel analysis of county HIV data (EHE) - persistence core, CLI and Shiny for Python app"
 license = "MIT"                 # SPDX expression (PEP 639); derived data and docs are CC BY 4.0, see README

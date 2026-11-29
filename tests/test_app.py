@@ -133,7 +133,7 @@ def test_map_limits_script():
         assert call in js
     dep = ui.TagList(map_limits.head()).render()["dependencies"][0]
     assert "__tdaMapLimits" in str(dep.head)
-    src = (Path(__file__).resolve().parents[1] / "app" / "tda-app.py").read_text()
+    src = (Path(__file__).resolve().parents[1] / "shiny-tda-app.py").read_text()
     assert "map_limits.head()" in src                                                               # the app puts it on the page
 
 

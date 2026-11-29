@@ -8,9 +8,9 @@ data-layer interface, not code (each repository has its own identical copy of `d
 
 | Piece | What | Where |
 |---|---|---|
-| Source code | this repository (primary, pushed from `~/Workshop/Shiny Projects/Shiny TDA`) | https://github.com/seth-meyer/Shiny-TDA |
+| Source code | this repository (primary, pushed from `~/Workshop/Shiny Projects/Shiny-TDA`) | https://github.com/seth-meyer/Shiny-TDA |
 | App hosting | Posit Connect Cloud, deployed from `main` | `https://<content-id>.share.connect.posit.cloud` (set at first deploy) |
-| Data | immutable release `tda-ehe/v1.0.0` in R2 bucket `research-data` (public, read-only) | dev URL `https://pub-d10927e51f394326bd9e45b781816306.r2.dev/tda-ehe/v1.0.0/` |
+| Data | immutable release `shiny-tda/v1.0.0` in R2 bucket `research-data` (public, read-only) | dev URL `https://pub-d10927e51f394326bd9e45b781816306.r2.dev/shiny-tda/v1.0.0/` |
 | Data layer | `app/data_access.py`: local `Data/` (default) or the remote release through DuckDB `httpfs` | `app/state.py` (`Store.data`) |
 | Website | project page `projects/shiny-tda.qmd` | https://seth-meyer.github.io/projects/shiny-tda.html |
 
@@ -41,8 +41,8 @@ Every table is memoised by `Store`, as before, so each file is fetched at most o
 
 ## Posit Connect Cloud settings
 
-1. Publish → Shiny → repository `seth-meyer/Shiny-TDA`, branch `main`, **primary file `app.py`** (a thin loader for
-   `app/tda-app.py`, whose hyphen makes it unimportable).
+1. Publish → Shiny → repository `seth-meyer/Shiny-TDA`, branch `main`, **primary file `shiny-tda-app.py`** (the app itself, at the root;
+   a hyphenated module name imports fine).
 2. **Python 3.12** (the project requires `>=3.12,<3.13`; the dropdown's default is 3.11).
 3. Dependencies: `requirements.txt` at the root, exported from the `app` dependency group only (no GUDHI, POT, geopandas
    or R): `uv export --only-group app --no-hashes --no-emit-project --format requirements-txt -o requirements.txt`.
@@ -50,7 +50,7 @@ Every table is memoised by `Store`, as before, so each file is fetched at most o
 4. Variables: `DATA_MODE=remote`, `DATA_BASE_URL=<public data origin>`.
 5. "Automatically publish on push" is on by default: every push to `main` redeploys. Turn it off in the content settings
    if you want to publish by hand.
-6. After the first deploy, check: the sidebar footer reads `data release tda-ehe v1.0.0`; the Map, Basins and Event Study
+6. After the first deploy, check: the sidebar footer reads `data release shiny-tda v1.0.0`; the Map, Basins and Event Study
    tabs load; two browsers at once work independently.
 7. Resources (content settings): Connect Cloud starts up to 10 worker processes per app by default (20 connections
    each), and every worker loads and memoises its own copy of the data: about 350 MB per worker as measured here.
@@ -61,7 +61,7 @@ Every table is memoised by `Store`, as before, so each file is fetched at most o
 ## Making a data release
 
 ```bash
-uv run python scripts/data_release.py build   --release v1.1.0     # manifest -> dist/data-release/tda-ehe/v1.1.0/
+uv run python scripts/data_release.py build   --release v1.1.0     # manifest -> dist/data-release/shiny-tda/v1.1.0/
 uv run python scripts/data_release.py publish --release v1.1.0     # needs `cf auth login`; manifest uploaded last
 uv run python scripts/data_release.py verify  --release v1.1.0 --base-url https://<public data origin>
 ```
@@ -71,7 +71,7 @@ reused; `publish` refuses to overwrite an object with different content and stop
 exists; `verify` must report 0 failures before the app pins the release. What goes in a release is `data_release.json`
 (include/exclude globs, groups, sources, licence). `Data/derived/smoothed/_*` (BYM2 working files) is left out.
 
-The manifest (`<release>/manifest.json`, copy at `manifests/tda-ehe-<release>.json`) records for every file its bytes,
+The manifest (`<release>/manifest.json`, copy at `manifests/shiny-tda-<release>.json`) records for every file its bytes,
 SHA-256, MD5, group, and for Parquet the rows, row groups, compression, writer and Arrow schema; plus the sources, access
 dates, licence (derived data CC BY 4.0, L-1), producing commit and creation time.
 
@@ -112,7 +112,7 @@ dates, licence (derived data CC BY 4.0, L-1), producing commit and creation time
 | Data layer: local default, remote via DuckDB, one connection per session, closed at session end | done |
 | Remote results equal local results | done (every file; app tests in remote mode) |
 | Release identifier shown in the app | done (sidebar footer) |
-| `requirements.txt`, entry point, Python version | done (`app.py`, 3.12) |
+| `requirements.txt`, entry point, Python version | done (`shiny-tda-app.py`, 3.12) |
 | Custom data domain; r2.dev for development only | **open**: the Cloudflare account has no domain (zone) yet |
 | Cache headers for immutable releases | **open**: set with a Cache Rule on the custom domain (`cf` uploads cannot set `Cache-Control`; r2.dev is not CDN-cached) |
 | Deploy, test on Connect Cloud (restart, republish, concurrent sessions, outbound HTTPS, iframe headers) | **open**: Seth's step in the Connect Cloud UI |

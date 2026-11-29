@@ -23,6 +23,8 @@
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
 ## Where we left off (2026-11-29)
+- **Renamed (G-4):** project Shiny-TDA; entry point `shiny-tda-app.py` at the root; folder `Shiny-TDA/`; data
+  release `shiny-tda/v1.0.0` (the `tda-ehe` copy deleted). The `tda_panel` package is unchanged.
 - **Public deployment set up (G-3):** this folder (`Shiny TDA/`) is now the primary repository. Data release
   `tda-ehe/v1.0.0` (2,115 files) is in the R2 bucket `research-data`; every file read remotely equals the local read;
   432 tests pass locally and the 37 app tests pass with `DATA_MODE=remote`. Settings: `docs/DEPLOYMENT.md`.
@@ -45,9 +47,9 @@
   `before_CT-a` comparison PDF was deleted, not committed.
 
 ## Next action
-**Seth:** deploy on Posit Connect Cloud (Publish → Shiny → `seth-meyer/Shiny-TDA`, `main`, primary file `app.py`,
+**Seth:** deploy on Posit Connect Cloud (Publish → Shiny → `seth-meyer/Shiny-TDA`, `main`, primary file `shiny-tda-app.py`,
 Python 3.12, variables `DATA_MODE=remote` and `DATA_BASE_URL`; `docs/DEPLOYMENT.md`) and confirm the sidebar footer reads
-`data release tda-ehe v1.0.0`.
+`data release shiny-tda v1.0.0`.
 
 ## Open questions for Seth
 - Which domain should serve the data release in production (r2.dev is development-only)? It needs a domain on Cloudflare.

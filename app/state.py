@@ -312,7 +312,7 @@ def _rings(geojson: dict) -> dict:
 class Store:
     def __init__(self, cfg: cfg_mod.Config | None = None):
         self.cfg = cfg or cfg_mod.load()
-        self.data = data_access.DataStore(self.cfg.data, "tda-ehe", DATA_RELEASE)   # local Data/ or the remote release
+        self.data = data_access.DataStore(self.cfg.data, "shiny-tda", DATA_RELEASE)   # local Data/ or the remote release
         self.derived: Path = self.cfg.data / "derived"
         self.ehe = ehe_mod.load_ehe(io.BytesIO(self.data.read_bytes(self.cfg.ref / "ehe_phase1.csv")))
         self.geo_ids = [g for g in self.cfg["geographies"] if isinstance(self.cfg["geographies"][g], dict)

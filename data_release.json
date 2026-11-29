@@ -1,6 +1,6 @@
 {
- "dataset": "tda-ehe",
- "title": "TDA-EHE derived data: topological panel analysis of county HIV data (Shiny-TDA)",
+ "dataset": "shiny-tda",
+ "title": "Shiny-TDA derived data: topological panel analysis of county HIV data",
  "description": "Precomputed artifacts the Shiny-TDA app reads: per-geography county nerve complexes and display polygons, empirical-Bayes smoothed HIV rates and priors, H0/H1 persistence diagrams, merge trees, vineyards, basin snapshots, bottleneck/Wasserstein distances, the fixed-pair event study and its bootstraps, and the HHS EHE Phase 1 jurisdiction list. Built by the tda-panel pipeline (src/tda_panel, r/) from Data/raw and Data/reference; see docs/DATA_DICTIONARY.md and docs/METHODS.md.",
  "repository": "https://github.com/seth-meyer/Shiny-TDA",
  "bucket": "research-data",
@@ -26,7 +26,7 @@
  "license": {
   "data": "CC BY 4.0",
   "url": "https://creativecommons.org/licenses/by/4.0/",
-  "attribution": "Seth Meyer, TDA-EHE derived data (https://github.com/seth-meyer/Shiny-TDA)",
+  "attribution": "Seth Meyer, Shiny-TDA derived data (https://github.com/seth-meyer/Shiny-TDA)",
   "notes": "Derived tables are CC BY 4.0 (README, 'Status and licence'; DECISIONS L-1). Raw inputs come from U.S. federal sources (CDC AtlasPlus, U.S. Census Bureau, HHS) and are not relicensed here. County-level aggregates only; AtlasPlus suppression is carried as obs_status, no individual-level or identifiable data."
  },
  "sources": [

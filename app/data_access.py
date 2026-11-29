@@ -144,7 +144,7 @@ class DataStore:
         return out
 
     def label(self) -> str:
-        """One line for the screen: 'data release tda-ehe v1.0.0 (remote)' or 'local data folder'."""
+        """One line for the screen: 'data release shiny-tda v1.0.0 (remote)' or 'local data folder'."""
         return f"data release {self.dataset} {self.release}" if self.remote else "local data folder"
 
     # ---- paths ------------------------------------------------------------------------------------------------------

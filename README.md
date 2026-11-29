@@ -1,6 +1,6 @@
-# TDA-EHE: the topology of county HIV diagnosis rates, 2008–2024
+# Shiny-TDA: the topology of county HIV diagnosis rates, 2008–2024
 
-TDA-EHE describes the spatial structure of HIV diagnosis rates across U.S. counties, year by year, using persistent homology,
+Shiny-TDA describes the spatial structure of HIV diagnosis rates across U.S. counties, year by year, using persistent homology,
 and serves the results in an interactive Shiny for Python application. It was built for dissertation research on the
 federal *Ending the HIV Epidemic* (EHE) initiative by Seth Meyer, Department of Economics, University of Wisconsin–Milwaukee.
 
@@ -44,7 +44,7 @@ All inputs are public. Four pieces, in three places:
 | County counts from CDC AtlasPlus (NCHHSTP), HIV diagnoses and prevalence, 2008–2024 | in the repository: `Data/raw/atlas_all.parquet` (Alabama's HIV rows appended; the file before that edit is in `Data/raw/backup/`) | 1 MB |
 | Reference tables: EHE Phase I list, FIPS crosswalk, Census population files | in the repository: `Data/reference/` | < 1 MB |
 | Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | `tda-ehe-reference-v1.zip`, **not published yet**: the `data-v1` GitHub release was never created (G-3) | 169 MB |
-| Every derived table the app reads: geographies, surfaces, diagrams, merge trees, vineyards, basins, distances, event study, bootstraps | data release **`tda-ehe` v1.0.0** in Cloudflare R2, with a manifest of checksums, schemas and row counts (`docs/DEPLOYMENT.md`) | 209 MB |
+| Every derived table the app reads: geographies, surfaces, diagrams, merge trees, vineyards, basins, distances, event study, bootstraps | data release **`shiny-tda` v1.0.0** in Cloudflare R2, with a manifest of checksums, schemas and row counts (`docs/DEPLOYMENT.md`) | 209 MB |
 
 `scripts/data_release.py fetch` restores `Data/derived/` from the data release (each file's SHA-256 is checked); with
 it in place the app runs without rebuilding anything, offline. The app can also read the release directly, with no
@@ -69,7 +69,7 @@ uv run pytest -q
 ## Run the app
 
 ```bash
-uv run shiny run app/tda-app.py   # then open the address it prints (http://127.0.0.1:8000)
+uv run shiny run shiny-tda-app.py   # then open the address it prints (http://127.0.0.1:8000)
 ```
 
 The app reads `Data/derived/` only. Pick a geography in the sidebar; the tabs are **Map ↔ Diagram** (click a peak on either
@@ -107,7 +107,7 @@ cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
 | Path | Contents |
 |---|---|
 | `src/tda_panel/` | The pipeline. `cli.py` lists every command. |
-| `app/` | The Shiny for Python app (`tda-app.py`, `state.py`, `plots.py`, one module per tab). |
+| `shiny-tda-app.py`, `app/` | The Shiny for Python app: the entry point at the root; `app/` holds `state.py`, `plots.py`, `data_access.py` and one module per tab. |
 | `r/` | R scripts: the event study and BYM2 smoothing. |
 | `tests/` | pytest suite: topology (shift invariance, stability, union-find against GUDHI), data, smoothing, app. |
 | `config/project.yaml` | Geographies, years, smoothing, suppression interval, display rules. |
@@ -144,7 +144,7 @@ cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
 Research code, v1 (November 2026). Results are working results, not peer reviewed.
 
 - **Code** (`src/`, `app/`, `r/`, `scripts/`, `stan/`, `tests/`): MIT licence, in [`LICENSE`](LICENSE).
-- **Derived data and documentation** (the `tda-ehe` data release tables, `docs/`, `Guides/`, `reports/`):
+- **Derived data and documentation** (the `shiny-tda` data release tables, `docs/`, `Guides/`, `reports/`):
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse freely with credit.
 - **Raw inputs** (CDC AtlasPlus counts, Census files, the HHS EHE list) come from U.S. federal sources and are not
   relicensed here; sources and access dates are in [`Data/reference/SOURCES.md`](Data/reference/SOURCES.md).

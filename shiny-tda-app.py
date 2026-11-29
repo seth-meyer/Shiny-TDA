@@ -1,4 +1,5 @@
-"""TDA-EHE explorer (Shiny for Python, Core API + modules). Run from the project root:  uv run shiny run app/tda-app.py
+"""Shiny-TDA explorer (Shiny for Python, Core API + modules). Run from the project root:  uv run shiny run shiny-tda-app.py
+This file is also the deployment entry point (Posit Connect Cloud's primary file; G-4).
 Reads precomputed artifacts under Data/derived/ only (ground rule 6); never imports GUDHI.
 
 # R: ui <- page_navbar(sidebar = sidebar(...), nav_panel(...)); server <- function(input, output, session) {...}; shinyApp(ui, server)
@@ -9,9 +10,9 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-_APP = Path(__file__).resolve().parent
-sys.path.insert(0, str(_APP))                                       # so `import state, plots, modules` works however the app is started
-sys.path.insert(0, str(_APP.parent / "src"))                        # and `import tda_panel` does not depend on the editable install's .pth file
+_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(_ROOT / "app"))                              # so `import state, plots, modules` works however the app is started
+sys.path.insert(0, str(_ROOT / "src"))                              # and `import tda_panel` does not depend on the editable install's .pth file
 
 from shiny import App, reactive, render, ui  # noqa: E402
 
