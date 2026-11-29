@@ -116,7 +116,7 @@ dates, licence (derived data CC BY 4.0, L-1), producing commit and creation time
 | Custom data domain; r2.dev for development only | **open**: the Cloudflare account has no domain (zone) yet |
 | Cache headers for immutable releases | **open**: set with a Cache Rule on the custom domain (`cf` uploads cannot set `Cache-Control`; r2.dev is not CDN-cached) |
 | Deploy, test on Connect Cloud (restart, republish, concurrent sessions, outbound HTTPS, iframe headers) | **open**: Seth's step in the Connect Cloud UI |
-| Website: app link, embed | page updated locally, links commented until the app URL exists; not pushed |
+| Website: app link, embed | project page live (versions, data release, sources, citation) and linked from Research; the app link and embed are commented until the app URL exists |
 
 ## Open items
 
