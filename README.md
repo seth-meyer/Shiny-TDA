@@ -43,8 +43,8 @@ All inputs are public. Four pieces, in two places:
 |---|---|---|
 | County counts from CDC AtlasPlus (NCHHSTP), HIV diagnoses and prevalence, 2008–2024 | in the repository: `Data/raw/atlas_all.parquet` (Alabama's HIV rows appended; the file before that edit is in `Data/raw/backup/`) | 1 MB |
 | Reference tables: EHE Phase I list, FIPS crosswalk, Census population files | in the repository: `Data/reference/` | < 1 MB |
-| Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | release [`data-v1`](https://github.com/seth-meyer/TDA-EHE/releases/tag/data-v1): `tda-ehe-reference-v1.zip` | 169 MB |
-| Every derived table the app reads: surfaces, diagrams, basins, pairs, vineyards, distances, event study, bootstraps | release [`data-v1`](https://github.com/seth-meyer/TDA-EHE/releases/tag/data-v1): `tda-ehe-derived-v1.zip` | 150 MB |
+| Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | release [`data-v1`](https://github.com/seth-meyer/Shiny-TDA/releases/tag/data-v1): `tda-ehe-reference-v1.zip` | 169 MB |
+| Every derived table the app reads: surfaces, diagrams, basins, pairs, vineyards, distances, event study, bootstraps | release [`data-v1`](https://github.com/seth-meyer/Shiny-TDA/releases/tag/data-v1): `tda-ehe-derived-v1.zip` | 150 MB |
 
 Unzip both release files in the repository root; they restore the shapefiles and adjacency file in
 `Data/reference/`, and `Data/derived/`. With
@@ -59,8 +59,8 @@ CDC suppresses counts of 1 to 4; the pipeline treats them as interval-censored, 
 Requires [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the event study, R with `arrow`, `dplyr` and `fixest`.
 
 ```bash
-git clone https://github.com/seth-meyer/TDA-EHE.git
-cd TDA-EHE
+git clone https://github.com/seth-meyer/Shiny-TDA.git
+cd Shiny-TDA
 uv sync                       # builds .venv from uv.lock, including GUDHI
 gh release download data-v1   # or download both zips from the release page
 unzip -q tda-ehe-derived-v1.zip && unzip -q tda-ehe-reference-v1.zip

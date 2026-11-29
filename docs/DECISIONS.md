@@ -511,3 +511,10 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
 - **GUDHI:** some GUDHI modules depend on GPL code (CGAL, Miniball, PyKeOps). Publishing this repository's source under MIT
   is unaffected; a packaged bundle that ships GUDHI must follow those terms (see the `pyproject.toml` comment).
 - **Not done:** the `data-v1` release notes do not yet state the data licence.
+
+## 2026-11-29 — G-2: GitHub repository renamed Shiny-TDA (Seth)
+
+- **Remote:** `origin` = https://github.com/seth-meyer/Shiny-TDA.git (was `TDA-EHE`; GitHub redirects the old URL, but every
+  reference now uses the new one: README clone and release links, CLAUDE.md). Supersedes the remote line in G-1.
+- **Unchanged:** the local folder (`~/Workshop/Shiny Projects/TDA-EHE`), the Python package (`tda_panel`), and the release
+  asset names (`tda-ehe-*-v1.zip` on `data-v1`).

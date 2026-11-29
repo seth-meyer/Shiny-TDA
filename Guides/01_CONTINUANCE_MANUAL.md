@@ -14,7 +14,10 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 
 ## 1. Where to pick up (rewrite this section every time)
 
-*As of 2026-11-28.*
+*As of 2026-11-29.*
+
+- **GitHub (G-2, 2026-11-29):** the repository is now `seth-meyer/Shiny-TDA`; `origin` = https://github.com/seth-meyer/Shiny-TDA.git.
+  The local folder is still `TDA-EHE`. README clone and release links and CLAUDE.md use the new name.
 
 - **Built, end to end:** `national_conus` and `state:XX` for all 48 contiguous states plus DC (49 state geographies, each with
   its out-of-state buffer, D11): panel, geography, smoothing, diagrams, basins, fixed pairs, merge trees, vineyards,
@@ -39,13 +42,11 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
   The project folder is now `~/Workshop/Shiny Projects/TDA-EHE`; the `.venv` was rebuilt for that path.
 - **Licences (L-1, 2026-11-28):** code MIT (`LICENSE`, `pyproject.toml`); derived data and docs CC BY 4.0 (README,
   "Status and licence"). The `data-v1` release notes do not state the data licence yet.
-- **Flagged, not fixed — `Data/raw/` is not on GitHub.** G-1 (2026-11-19) says it is committed, and the README says it is in
-  the repository, but the committed `.gitignore` still ignores `Data/raw/`. Seth's Mac has an uncommitted `.gitignore` that
-  fixes this, and `Data/raw/` shows as untracked there. Without it a fresh clone cannot run `build-panel`.
-- **Next action:** Seth, in Terminal on the Mac: `git pull`, then commit the `.gitignore` fix with `Data/raw/` and push (`docs/PROGRESS.md`).
+- **`Data/raw/` is on GitHub** (41d42aa, pushed): the `.gitignore` fix and `Data/raw/` are committed, so a fresh clone can run `build-panel`.
+- **Next action:** Seth: compare `reports/event_study_fixed_pairs_w1.pdf` with `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`
+  and confirm the CT-a event study reads as expected (`docs/PROGRESS.md`).
 - **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
-  `uname`. The 2026-11-28 session committed L-1 from a cloud clone of the GitHub repo (never git in the VM), so the Mac
-  must `git pull` before its next commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
+  `uname`. The 2026-11-29 session ran on the Mac; local `main` matched GitHub (41d42aa) before its commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
 ## 2. Read these first, in this order
 
@@ -247,3 +248,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-20 — P6-n: map zoom 1:1 to 3x and pan a quarter-window past the frame, on every map (`app/map_limits.py`; the STI Forecasting rule).
 - 2026-11-25 — App entry point renamed `app/app.py` → `app/tda-app.py` (Seth); all references updated; `.venv` rebuilt after the move to `~/Workshop`.
 - 2026-11-28 — L-1: `LICENSE` (MIT) for code; CC BY 4.0 for derived data and docs; README "Status and licence" and `pyproject.toml` `license` updated. Committed and pushed from a cloud clone; flagged that `Data/raw/` was never committed (G-1).
+- 2026-11-29 — G-2: GitHub repo renamed `TDA-EHE` → `Shiny-TDA` (Seth); `origin` re-pointed on the Mac; README, CLAUDE.md, DECISIONS updated.

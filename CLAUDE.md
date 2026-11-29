@@ -23,7 +23,7 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 7. Git: commit per phase. `Data/raw` IS committed (2 MB; G-1). Never commit `Data/interim` or `Data/derived`: `Data/derived`
    is published as a GitHub release asset (`data-vN`), rebuilt and re-released when it changes. Run git in Seth's own
    Terminal: git in the VM shell has crashed (Bus error) on this iCloud-synced folder and damaged the working tree once.
-   Remote: `origin` = https://github.com/seth-meyer/TDA-EHE.git. Claude's shells hold no GitHub credentials: Seth pushes from the Mac.
+   Remote: `origin` = https://github.com/seth-meyer/Shiny-TDA.git (renamed from TDA-EHE 2026-11-29; local folder keeps its name). Claude's shells hold no GitHub credentials: Seth pushes from the Mac.
 8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
 
 ## 3. Environment facts (discovered 2026-11-11)

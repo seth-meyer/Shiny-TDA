@@ -22,11 +22,12 @@
 - [x] **States (2026-11-15)** — all 48 contiguous states + DC built with buffers (S-b, S-c); AK and HI out (S-a)
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
-## Where we left off (2026-11-28)
-- **Licences (L-1):** `LICENSE` (MIT) added for code; derived data and docs are CC BY 4.0 (README "Status and licence",
-  `pyproject.toml` `license`, DECISIONS L-1). Committed and pushed from a cloud clone of the GitHub repo, not the VM.
-- **`Data/raw/` is not on GitHub.** G-1 says it is committed and the README says it is in the repository, but the committed
-  `.gitignore` still ignores it. The Mac has an uncommitted `.gitignore` that fixes this; `Data/raw/` is untracked there.
+## Where we left off (2026-11-29)
+- **GitHub repo renamed `Shiny-TDA` (G-2, Seth):** `origin` = https://github.com/seth-meyer/Shiny-TDA.git, set on the Mac and
+  checked with `git ls-remote` (GitHub `main` = local 41d42aa). README clone/release links and CLAUDE.md updated.
+- **`Data/raw/` is on GitHub** (41d42aa, pushed): the G-1 gap flagged on 2026-11-28 is closed.
+- **Licences (L-1, 2026-11-28):** `LICENSE` (MIT) for code; derived data and docs CC BY 4.0. The `data-v1` release notes
+  do not state the data licence yet.
 - **App renamed** `app/app.py` → `app/tda-app.py` (Seth); every reference updated (README, CLAUDE.md, Rosetta, BUILD_PROMPT
   and its root copy, continuance manual, `tests/test_app.py`, the app's docstring). Project moved to `~/Workshop/...`; the
   `.venv` launchers pointed at the old `~/Desktop/...` path and were rebuilt (`uv sync --reinstall`). Full suite on the Mac: 432 pass.
@@ -40,12 +41,11 @@
   national BYM2 and the Phase 4 spike report not redone. Seth had not yet confirmed the CT-a report comparison.
 
 ## Next action
-**Seth, in Terminal on the Mac:** pull the licence commit, then commit the `.gitignore` fix with `Data/raw/` and push:
-`git pull && git add .gitignore Data/raw && git commit -m "G-1: commit Data/raw (the .gitignore still excluded it)" && git push`
+**Seth:** CT-a report check (open since 2026-11-15): open `reports/event_study_fixed_pairs_w1.pdf` next to
+`reports/event_study_fixed_pairs_w1.before_CT-a.pdf` and confirm it reads as expected (post-period p 0.47 → 0.46, pre-trend
+p 0.0002 → 0.0014; DECISIONS CT-a). Then the `before_CT-a` copy can be deleted or committed.
 
 ## Open questions for Seth
-- CT-a report check (the 2026-11-15 next action): does `reports/event_study_fixed_pairs_w1.pdf` read as expected next to
-  `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`?
 - Re-run national BYM2 (Stan) on the new vertex set, or drop BYM2 for national?
 - CT region populations before 2020 hold 2020–24 shares fixed; refine with town-level Census estimates (a download)?
 - Regenerate the cross-geography reports for all 50 geographies, and in what layout?
