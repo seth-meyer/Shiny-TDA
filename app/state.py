@@ -2,18 +2,39 @@
 filter / join of a parquet file under Data/derived/ (ground rule 6). No GUDHI import anywhere in app/.
 
 # R: think of `Store` as a list of memoised readers -- memoise::memoise(function(geo, sid, w) arrow::read_parquet(...)).
+
+Every file is read through `data_access.DataStore` (`Store.data`): the local Data/ folder by default, or the pinned
+remote data release when DATA_MODE=remote (docs/DEPLOYMENT.md). The paths and the analysis are the same either way.
 """
 from __future__ import annotations
 
-import json
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+import data_access
 from tda_panel import config as cfg_mod
 from tda_panel import ehe as ehe_mod
+
+# The data release this version of the app reads in remote mode (data_release.json, scripts/data_release.py).
+# A new release gets a new name and is pinned here; DATA_RELEASE overrides it for testing.
+DATA_RELEASE = "v1.0.0"
+
+
+def _app_version() -> str:
+    """The project version from pyproject.toml (one source), shown beside the data release.
+    # R: desc::desc_get_version()"""
+    try:
+        import tomllib
+        return tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]["version"]
+    except Exception:
+        return "unknown"
+
+
+APP_VERSION = _app_version()
 
 STATUSES = ["positive", "zero", "suppressed", "not_available"]
 PEAK_RULES = {"none": "none", "pop13_ge_20000": "peak 13+ pop ≥ 20,000", "pop13_ge_50000": "peak 13+ pop ≥ 50,000",
@@ -291,10 +312,11 @@ def _rings(geojson: dict) -> dict:
 class Store:
     def __init__(self, cfg: cfg_mod.Config | None = None):
         self.cfg = cfg or cfg_mod.load()
+        self.data = data_access.DataStore(self.cfg.data, "tda-ehe", DATA_RELEASE)   # local Data/ or the remote release
         self.derived: Path = self.cfg.data / "derived"
-        self.ehe = ehe_mod.load_ehe(self.cfg.ref / "ehe_phase1.csv")
+        self.ehe = ehe_mod.load_ehe(io.BytesIO(self.data.read_bytes(self.cfg.ref / "ehe_phase1.csv")))
         self.geo_ids = [g for g in self.cfg["geographies"] if isinstance(self.cfg["geographies"][g], dict)
-                        and (self.derived / "geo" / tag(g) / "vertices.parquet").exists()]
+                        and self.data.exists(self.derived / "geo" / tag(g) / "vertices.parquet")]
         self.snapshots = [tuple(s) for s in self.cfg["basins"]["snapshots"]]          # (window, last year)
         self.covid_years = set(self.cfg["years"]["covid_regime"])
         self._c: dict = {}
@@ -313,11 +335,11 @@ class Store:
 
         def load():
             d = self.derived / "geo" / tag(geo_id)
-            verts = ehe_mod.add_flags(pd.read_parquet(d / "vertices.parquet").sort_values("vertex_index").reset_index(drop=True), self.ehe)
-            gj = json.loads((d / "display.geojson").read_text())
+            verts = ehe_mod.add_flags(self.data.read_parquet(d / "vertices.parquet").sort_values("vertex_index").reset_index(drop=True), self.ehe)
+            gj = self.data.read_json(d / "display.geojson")
             for ft in gj["features"]:
                 ft["id"] = ft["properties"]["fips"]
-            edges = pd.read_parquet(d / "edges.parquet")[["i", "j"]].to_numpy()
+            edges = self.data.read_parquet(d / "edges.parquet")[["i", "j"]].to_numpy()
             verts["name"] = [n if sv else f"{n}, {USPS.get(st, st)}" for n, st, sv in zip(verts.name, verts.state_fips, verts.is_supervertex)]
             return Geo(geo_id, verts, gj, verts.fips.tolist(), dict(zip(verts.fips, verts.name)),
                        {f: (float(x), float(y)) for f, x, y in zip(verts.fips, verts.lon, verts.lat)}, _rings(gj), edges)
@@ -327,16 +349,16 @@ class Store:
     def _smoothed(self, geo_id: str, sid: str, window: int) -> pd.DataFrame | None:
         def load():
             f = self.derived / "smoothed" / f"smoothed_{sid}_w{window}_{tag(geo_id)}.parquet"
-            return pd.read_parquet(f) if f.exists() else None
+            return self.data.read_parquet(f) if self.data.exists(f) else None
         return self._memo(("sm", geo_id, sid, window), load)
 
     def options(self, geo_id: str) -> dict[str, dict[int, dict[str, list[int]]]]:
         """{smoothing: {window: {indicator: [years]}}} for what is actually on disk."""
         def load():
             out: dict = {}
-            for f in sorted((self.derived / "smoothed").glob(f"smoothed_*_{tag(geo_id)}.parquet")):
+            for f in sorted(self.data.glob(self.derived / "smoothed", f"smoothed_*_{tag(geo_id)}.parquet")):
                 sid, w = f.stem[len("smoothed_"):-len(tag(geo_id)) - 1].rsplit("_w", 1)
-                yi = pd.read_parquet(f, columns=["indicator", "year", "fips"])
+                yi = self.data.read_parquet(f, columns=["indicator", "year", "fips"])
                 if set(yi.fips) != set(self.geo(geo_id).fips):     # built on another vertex set (e.g. BYM2 before CT-a): stale, hide it
                     self.stale.add((geo_id, sid, int(w)))
                     continue
@@ -370,7 +392,7 @@ class Store:
     def _diagrams(self, geo_id: str, sid: str, window: int) -> pd.DataFrame | None:
         def load():
             f = self.derived / "diagrams" / f"diagrams_{tag(geo_id)}_{sid}_w{window}.parquet"
-            return pd.read_parquet(f) if f.exists() else None
+            return self.data.read_parquet(f) if self.data.exists(f) else None
         return self._memo(("dg", geo_id, sid, window), load)
 
     def classes(self, geo_id: str, sid: str, window: int, year: int, indicator: str, dim: int) -> pd.DataFrame | None:
@@ -420,7 +442,7 @@ class Store:
 
         def load():
             f = self.derived / "smoothed" / f"priors_w{window}_{tag(parent)}.parquet"
-            return pd.read_parquet(f) if f.exists() else None
+            return self.data.read_parquet(f) if self.data.exists(f) else None
         p = self._memo(("priors", parent, window), load)
         if p is None:
             return None
@@ -436,7 +458,7 @@ class Store:
         def load():
             d = self.derived / "basins"
             fa, ft = d / f"basin_assignment_{tag(geo_id)}_{sid}.parquet", d / f"basin_table_{tag(geo_id)}_{sid}.parquet"
-            return (pd.read_parquet(fa), pd.read_parquet(ft)) if fa.exists() and ft.exists() else None
+            return (self.data.read_parquet(fa), self.data.read_parquet(ft)) if self.data.exists(fa) and self.data.exists(ft) else None
         return self._memo(("bas", geo_id, sid), load)
 
     def basin_states(self) -> dict[str, dict[str, str | None]]:
@@ -498,9 +520,9 @@ class Store:
         """H0 vines for one surface family, with display names. None when no vineyard is stored (BYM2, or not yet computed)."""
         def load():
             f = self.derived / "vineyards" / f"vineyards_{tag(geo_id)}_{sid}_w{window}.parquet"
-            if not f.exists():
+            if not self.data.exists(f):
                 return None
-            v = pd.read_parquet(f)
+            v = self.data.read_parquet(f)
             v = v[v.indicator == indicator].reset_index(drop=True)
             n = self.geo(geo_id).names
             v["peak"], v["col"], v["parent"] = v.peak_fips.map(n), v.col_fips.map(n), v.parent_peak_fips.map(n)
@@ -514,7 +536,7 @@ class Store:
         def load():
             d = self.derived / "event_study"
             fc, ft = d / f"event_study_coefs_{tag(geo_id)}_w{window}.parquet", d / f"event_study_tests_{tag(geo_id)}_w{window}.parquet"
-            return (pd.read_parquet(fc), pd.read_parquet(ft)) if fc.exists() and ft.exists() else None
+            return (self.data.read_parquet(fc), self.data.read_parquet(ft)) if self.data.exists(fc) and self.data.exists(ft) else None
         return self._memo(("es", geo_id, window), load)
 
     def event_study_extras(self, geo_id: str, window: int) -> dict[str, pd.DataFrame]:
@@ -523,11 +545,11 @@ class Store:
         def load():
             out = {}
             f = self.derived / "event_study" / f"event_study_wildboot_{tag(geo_id)}_w{window}.parquet"
-            if f.exists():
-                out["wild"] = pd.read_parquet(f)
+            if self.data.exists(f):
+                out["wild"] = self.data.read_parquet(f)
             f = self.derived / "bootstrap" / f"boot_event_study_{tag(geo_id)}_w{window}.parquet"
-            if f.exists():
-                out["boot"] = pd.read_parquet(f)
+            if self.data.exists(f):
+                out["boot"] = self.data.read_parquet(f)
             return out
         return self._memo(("es_x", geo_id, window), load)
 
@@ -536,16 +558,16 @@ class Store:
         """Year x year distances between diagrams for one family of surfaces (a <= b only), or None if not computed."""
         def load():
             f = self.derived / "distances" / f"distances_{tag(geo_id)}_{sid}_w{window}.parquet"
-            if not f.exists():
+            if not self.data.exists(f):
                 return None
-            d = pd.read_parquet(f)
+            d = self.data.read_parquet(f)
             return d[d.indicator == indicator].reset_index(drop=True)
         return self._memo(("dist", geo_id, sid, window, indicator), load)
 
     def robustness(self, geo_id: str) -> pd.DataFrame | None:
         def load():
             f = self.derived / "distances" / f"robustness_complex_{tag(geo_id)}.parquet"
-            return pd.read_parquet(f) if f.exists() else None
+            return self.data.read_parquet(f) if self.data.exists(f) else None
         return self._memo(("rob", geo_id), load)
 
     def noise_floor(self, geo_id: str, window: int) -> float | None:
@@ -553,16 +575,16 @@ class Store:
         (annual global-EB diagnoses surface; None where the bootstrap was not run)."""
         def load():
             f = self.derived / "bootstrap" / f"boot_distance_{tag(geo_id)}_w{window}.parquet"
-            return float(pd.read_parquet(f).bottleneck_h0.median()) if f.exists() else None
+            return float(self.data.read_parquet(f).bottleneck_h0.median()) if self.data.exists(f) else None
         return self._memo(("floor", geo_id, window), load)
 
     def merge_tree(self, geo_id: str, sid: str, window: int, year: int, indicator: str) -> pd.DataFrame | None:
         """Merge-tree rows of one surface: child_peak_fips, parent_peak_fips, merge_level, col_fips."""
         def load():
             f = self.derived / "merge_trees" / f"merge_trees_{tag(geo_id)}_{sid}_w{window}.parquet"
-            if not f.exists():
+            if not self.data.exists(f):
                 return None
-            t = self._memo(("mt_all", geo_id, sid, window), lambda: pd.read_parquet(f))
+            t = self._memo(("mt_all", geo_id, sid, window), lambda: self.data.read_parquet(f))
             return t[(t.year == year) & (t.indicator == indicator)].reset_index(drop=True)
         return self._memo(("mt", geo_id, sid, window, year, indicator), load)
 

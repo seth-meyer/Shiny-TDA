@@ -518,3 +518,24 @@ Files: `Data/derived/event_study/event_study_{coefs,tests}_national_conus_w1.par
   reference now uses the new one: README clone and release links, CLAUDE.md). Supersedes the remote line in G-1.
 - **Unchanged:** the local folder (`~/Workshop/Shiny Projects/TDA-EHE`), the Python package (`tda_panel`), and the release
   asset names (`tda-ehe-*-v1.zip` on `data-v1`).
+
+## 2026-11-29 — G-3: public deployment; data release in Cloudflare R2 read through one data layer (Seth)
+
+- **Primary repository:** `~/Workshop/Shiny Projects/Shiny TDA` (a clone of `seth-meyer/Shiny-TDA`, with the git-ignored
+  `Data/` copied in). Every push comes from here; `~/Workshop/Shiny Projects/TDA-EHE` is a frozen copy. Supersedes the
+  folder named in G-2.
+- **Data publication:** the app's inputs are published as an immutable release, `tda-ehe/v1.0.0` in the Cloudflare R2
+  bucket `research-data` (2,115 files, 208.6 MB; `data_release.json`, `scripts/data_release.py`), with a manifest giving
+  each file's SHA-256, MD5, rows, row groups, compression and schema, plus sources and licence (CC BY 4.0, L-1). This
+  replaces the `data-vN` GitHub release asset of rule 7 (no such release exists on GitHub). `Data/derived` is still
+  never committed. A changed table is a new release name, never an overwrite.
+- **Data layer:** `app/data_access.py`, used by `Store` for every read. `DATA_MODE` unset = the old code path
+  (`pandas.read_parquet` on `Data/`); `DATA_MODE=remote` reads the pinned release (`state.DATA_RELEASE`) through DuckDB
+  `httpfs`, one connection per Shiny session. No analysis, table, threshold or sign changed.
+- **Exactness, checked:** every file read remotely equals the local read (`assert_frame_equal`, `check_exact=True`).
+  Two DuckDB behaviours had to be undone to get there: all-null columns and int16 years are cast back to the stored
+  Arrow schema, and the `priors_*` files (columns `A_ml` and `a_ml`, which DuckDB treats as the same name) are read by
+  position. Suite: 432 pass locally; the 37 app tests pass in remote mode.
+- **Hosting:** Posit Connect Cloud from GitHub (`app.py` loads `app/tda-app.py`; Python 3.12; `requirements.txt` from the
+  new `app` dependency group). Settings and open items: `docs/DEPLOYMENT.md`. Not yet deployed; no custom data domain yet
+  (r2.dev is for development only).

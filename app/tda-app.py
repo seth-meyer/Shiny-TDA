@@ -47,6 +47,7 @@ sidebar = ui.sidebar(
     ui.input_switch("ehe", "EHE overlay", value=False),
     ui.help_text("The peak rule and the threshold hide classes; they never change the complex or the stored diagram. "
                  "z (prominence in posterior-sd units) is shown in tooltips and the table, never used as a filter."),
+    ui.help_text(f"Shiny-TDA {state.APP_VERSION} · {STORE.data.label()}", class_="mt-2"),   # the data release behind every view
     width=310,
 )
 

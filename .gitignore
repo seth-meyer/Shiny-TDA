@@ -24,3 +24,6 @@ Rplots.pdf
 
 # cf CLI per-project cache (holds the Cloudflare account ID and name)
 .cloudflare/
+
+# data releases built by scripts/data_release.py (published to R2, never committed)
+dist/

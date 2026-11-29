@@ -21,13 +21,14 @@ R does smoothing/econometrics, Python does topology + Shiny for Python UI; they 
 5. Reuse before rebuilding (`EXISTING_SCRIPTS`: none).
 6. No heavy compute in the Shiny app; it reads precomputed artifacts.
 7. Git: commit per phase. `Data/raw` IS committed (2 MB; G-1). Never commit `Data/interim` or `Data/derived`: `Data/derived`
-   is published as a GitHub release asset (`data-vN`), rebuilt and re-released when it changes. Run git in Seth's own
+   is published as an immutable data release in Cloudflare R2 (`scripts/data_release.py`; G-3), a new release name when it changes. Run git in Seth's own
    Terminal: git in the VM shell has crashed (Bus error) on this iCloud-synced folder and damaged the working tree once.
    Remote: `origin` = https://github.com/seth-meyer/Shiny-TDA.git (renamed from TDA-EHE 2026-11-29; local folder keeps its name). Claude's shells hold no GitHub credentials: Seth pushes from the Mac.
 8. GUDHI is the topology engine. **No giotto-tda. No Streamlit.**
 
 ## 3. Environment facts (discovered 2026-11-11)
-- Project root on Seth's Mac: `~/Workshop/Shiny Projects/TDA-EHE` (moved from `~/Desktop/Workshop/...` by 2026-11-25; the `.venv` was re-synced for the new path). Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
+- Project root on Seth's Mac: `~/Workshop/Shiny Projects/Shiny TDA` since 2026-11-29 (G-3: a clone of `seth-meyer/Shiny-TDA` with `Data/` copied in;
+  all pushes come from here; `.../TDA-EHE` is a frozen copy). Deployment: `docs/DEPLOYMENT.md` (`DATA_MODE=remote` on Posit Connect Cloud). Raw input: `Data/raw/atlas_all.parquet` (one file, Alabama HIV appended 2026-11-11).
   After a folder move, `uv sync --reinstall` (entry-point shebangs hold absolute paths) and fix the old path in `.venv/bin/activate*`.
 - **App entry point is `app/tda-app.py`** (renamed from `app/app.py` 2026-11-25, Seth's call): `uv run shiny run app/tda-app.py`.
   The hyphen makes it unimportable as a module; tests read it as text.

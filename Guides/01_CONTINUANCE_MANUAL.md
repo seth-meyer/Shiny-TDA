@@ -39,12 +39,19 @@ if Seth reverses S-a. **Never rebuild or add geographies Seth has not asked for.
 - **Basins memo (2026-11-15):** `Guides/06_MEMO_HOW_BASINS_ARE_BUILT.md` explains the watershed rule with two figures in
   `Guides/figures/` (illustrative graph) and the Los Angeles/Kern case from `state:06`. Documentation only; no code or data changed.
 - **App entry point (2026-11-25):** `app/tda-app.py` (was `app/app.py`); launch with `uv run shiny run app/tda-app.py`.
-  The project folder is now `~/Workshop/Shiny Projects/TDA-EHE`; the `.venv` was rebuilt for that path.
+  Deployment entry point: `app.py` at the root (loads `app/tda-app.py`; G-3).
+- **Project folder (G-3, 2026-11-29):** `~/Workshop/Shiny Projects/Shiny TDA` is the primary repository (a clone of
+  `seth-meyer/Shiny-TDA` with `Data/` copied in); all pushes come from here. It has no `.venv` yet: run `uv sync`.
+  `~/Workshop/Shiny Projects/TDA-EHE` is a frozen copy.
+- **Public deployment (G-3):** data release `tda-ehe/v1.0.0` in R2 bucket `research-data` (every file verified identical
+  to the local reads); `app/data_access.py` switches local/remote with `DATA_MODE`; Posit Connect Cloud settings in
+  `docs/DEPLOYMENT.md`. Not deployed yet; no custom data domain yet.
 - **Licences (L-1, 2026-11-28):** code MIT (`LICENSE`, `pyproject.toml`); derived data and docs CC BY 4.0 (README,
   "Status and licence"). The `data-v1` release notes do not state the data licence yet.
 - **`Data/raw/` is on GitHub** (41d42aa, pushed): the `.gitignore` fix and `Data/raw/` are committed, so a fresh clone can run `build-panel`.
-- **Next action:** Seth: compare `reports/event_study_fixed_pairs_w1.pdf` with `reports/event_study_fixed_pairs_w1.before_CT-a.pdf`
-  and confirm the CT-a event study reads as expected (`docs/PROGRESS.md`).
+- **CT-a report check:** closed by Seth (2026-11-29); the `before_CT-a` PDF was deleted, not committed.
+- **Next action:** Seth: deploy on Posit Connect Cloud with the settings in `docs/DEPLOYMENT.md` (primary file `app.py`,
+  Python 3.12, `DATA_MODE=remote`, `DATA_BASE_URL`), then check the sidebar reads `data release tda-ehe v1.0.0`.
 - **Environment note:** sessions may run on Seth's Mac (darwin; project `.venv` with GUDHI 3.13) or in the Linux VM; check
   `uname`. The 2026-11-29 session ran on the Mac; local `main` matched GitHub (41d42aa) before its commit. The 2026-11-25 session ran on the Mac. The 2026-11-20 session was the VM, where most of `Data/derived` could not be read because iCloud had evicted it (§9).
 
@@ -249,3 +256,4 @@ w1 2009; WA prevalence w3 2023; WY diagnoses w3 2011. National and California: n
 - 2026-11-25 — App entry point renamed `app/app.py` → `app/tda-app.py` (Seth); all references updated; `.venv` rebuilt after the move to `~/Workshop`.
 - 2026-11-28 — L-1: `LICENSE` (MIT) for code; CC BY 4.0 for derived data and docs; README "Status and licence" and `pyproject.toml` `license` updated. Committed and pushed from a cloud clone; flagged that `Data/raw/` was never committed (G-1).
 - 2026-11-29 — G-2: GitHub repo renamed `TDA-EHE` → `Shiny-TDA` (Seth); `origin` re-pointed on the Mac; README, CLAUDE.md, DECISIONS updated.
+- 2026-11-29 — G-3: primary repo moved to `Shiny TDA/` (clone + `Data/`); data release `tda-ehe/v1.0.0` published to R2 and verified file by file; `app/data_access.py` (local/remote), root `app.py`, `requirements.txt` (`app` group), `scripts/data_release.py`, `docs/DEPLOYMENT.md`; CT-a check closed.

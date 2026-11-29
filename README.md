@@ -37,18 +37,18 @@ Indicators: HIV diagnoses (primary) and HIV prevalence, ages 13 and over. Smooth
 
 ## Data
 
-All inputs are public. Four pieces, in two places:
+All inputs are public. Four pieces, in three places:
 
 | What | Where | Size |
 |---|---|---|
 | County counts from CDC AtlasPlus (NCHHSTP), HIV diagnoses and prevalence, 2008–2024 | in the repository: `Data/raw/atlas_all.parquet` (Alabama's HIV rows appended; the file before that edit is in `Data/raw/backup/`) | 1 MB |
 | Reference tables: EHE Phase I list, FIPS crosswalk, Census population files | in the repository: `Data/reference/` | < 1 MB |
-| Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | release [`data-v1`](https://github.com/seth-meyer/Shiny-TDA/releases/tag/data-v1): `tda-ehe-reference-v1.zip` | 169 MB |
-| Every derived table the app reads: surfaces, diagrams, basins, pairs, vineyards, distances, event study, bootstraps | release [`data-v1`](https://github.com/seth-meyer/Shiny-TDA/releases/tag/data-v1): `tda-ehe-derived-v1.zip` | 150 MB |
+| Census TIGER/Line and cartographic-boundary county shapefiles, Census county adjacency file | `tda-ehe-reference-v1.zip`, **not published yet**: the `data-v1` GitHub release was never created (G-3) | 169 MB |
+| Every derived table the app reads: geographies, surfaces, diagrams, merge trees, vineyards, basins, distances, event study, bootstraps | data release **`tda-ehe` v1.0.0** in Cloudflare R2, with a manifest of checksums, schemas and row counts (`docs/DEPLOYMENT.md`) | 209 MB |
 
-Unzip both release files in the repository root; they restore the shapefiles and adjacency file in
-`Data/reference/`, and `Data/derived/`. With
-`Data/derived/` in place the app runs without rebuilding anything. Sources and access dates for every reference file are
+`scripts/data_release.py fetch` restores `Data/derived/` from the data release (each file's SHA-256 is checked); with
+it in place the app runs without rebuilding anything, offline. The app can also read the release directly, with no
+download, by setting `DATA_MODE=remote` (how the hosted app runs; `docs/DEPLOYMENT.md`). Sources and access dates for every reference file are
 in [`Data/reference/SOURCES.md`](Data/reference/SOURCES.md); `docs/DATA_DICTIONARY.md` documents the raw columns.
 CDC suppresses counts of 1 to 4; the pipeline treats them as interval-censored, never as zero.
 
@@ -62,8 +62,7 @@ Requires [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the event study
 git clone https://github.com/seth-meyer/Shiny-TDA.git
 cd Shiny-TDA
 uv sync                       # builds .venv from uv.lock, including GUDHI
-gh release download data-v1   # or download both zips from the release page
-unzip -q tda-ehe-derived-v1.zip && unzip -q tda-ehe-reference-v1.zip
+uv run python scripts/data_release.py fetch --release v1.0.0 --base-url https://<public data origin>   # Data/derived
 uv run pytest -q
 ```
 
@@ -145,7 +144,7 @@ cmdstanpy and `uv run tda-panel bym2-assemble` (robustness only).
 Research code, v1 (November 2026). Results are working results, not peer reviewed.
 
 - **Code** (`src/`, `app/`, `r/`, `scripts/`, `stan/`, `tests/`): MIT licence, in [`LICENSE`](LICENSE).
-- **Derived data and documentation** (the `data-v1` release tables, `docs/`, `Guides/`, `reports/`):
+- **Derived data and documentation** (the `tda-ehe` data release tables, `docs/`, `Guides/`, `reports/`):
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse freely with credit.
 - **Raw inputs** (CDC AtlasPlus counts, Census files, the HHS EHE list) come from U.S. federal sources and are not
   relicensed here; sources and access dates are in [`Data/reference/SOURCES.md`](Data/reference/SOURCES.md).

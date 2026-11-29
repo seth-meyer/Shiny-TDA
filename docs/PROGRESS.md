@@ -23,6 +23,9 @@
 - [x] **Phase 7 — Docs and handoff** (2026-11-13) — README, METHODS complete, Rosetta, `Guides/` (five documents)
 
 ## Where we left off (2026-11-29)
+- **Public deployment set up (G-3):** this folder (`Shiny TDA/`) is now the primary repository. Data release
+  `tda-ehe/v1.0.0` (2,115 files) is in the R2 bucket `research-data`; every file read remotely equals the local read;
+  432 tests pass locally and the 37 app tests pass with `DATA_MODE=remote`. Settings: `docs/DEPLOYMENT.md`.
 - **GitHub repo renamed `Shiny-TDA` (G-2, Seth):** `origin` = https://github.com/seth-meyer/Shiny-TDA.git, set on the Mac and
   checked with `git ls-remote` (GitHub `main` = local 41d42aa). README clone/release links and CLAUDE.md updated.
 - **`Data/raw/` is on GitHub** (41d42aa, pushed): the G-1 gap flagged on 2026-11-28 is closed.
@@ -38,14 +41,16 @@
   `Data/derived`), so only `tests/test_app.py` ran, in the cloud on staged copies (25 pass; the 5 that fail there need data
   that was not staged). P6-n and the rename were committed and pushed as d477550.
 - Carried from 2026-11-15: CT-a done (national, CT, MA, NY, RI rebuilt; event-study finding unchanged, post-period p = 0.46);
-  national BYM2 and the Phase 4 spike report not redone. Seth had not yet confirmed the CT-a report comparison.
+  national BYM2 and the Phase 4 spike report not redone. **CT-a report check closed by Seth (2026-11-29);** the
+  `before_CT-a` comparison PDF was deleted, not committed.
 
 ## Next action
-**Seth:** CT-a report check (open since 2026-11-15): open `reports/event_study_fixed_pairs_w1.pdf` next to
-`reports/event_study_fixed_pairs_w1.before_CT-a.pdf` and confirm it reads as expected (post-period p 0.47 → 0.46, pre-trend
-p 0.0002 → 0.0014; DECISIONS CT-a). Then the `before_CT-a` copy can be deleted or committed.
+**Seth:** deploy on Posit Connect Cloud (Publish → Shiny → `seth-meyer/Shiny-TDA`, `main`, primary file `app.py`,
+Python 3.12, variables `DATA_MODE=remote` and `DATA_BASE_URL`; `docs/DEPLOYMENT.md`) and confirm the sidebar footer reads
+`data release tda-ehe v1.0.0`.
 
 ## Open questions for Seth
+- Which domain should serve the data release in production (r2.dev is development-only)? It needs a domain on Cloudflare.
 - Re-run national BYM2 (Stan) on the new vertex set, or drop BYM2 for national?
 - CT region populations before 2020 hold 2020–24 shares fixed; refine with town-level Census estimates (a download)?
 - Regenerate the cross-geography reports for all 50 geographies, and in what layout?

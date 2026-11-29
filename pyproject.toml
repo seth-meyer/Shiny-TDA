@@ -25,10 +25,14 @@ dependencies = [
     "typer",
     "matplotlib",
     "tabulate",
+    "duckdb>=2.0.1",            # remote mode: reads the data release over HTTPS (app/data_access.py)
 ]
 
 [dependency-groups]
 dev = ["pytest", "hypothesis"]
+# What the Shiny app imports at run time (app/, tda_panel.config, tda_panel.ehe): the deployment's requirements.txt
+# is exported from this group alone (docs/DEPLOYMENT.md), so GUDHI, POT, geopandas and R are never installed there.
+app = ["shiny>=1.7", "shinywidgets", "plotly", "pandas", "pyarrow", "numpy", "shapely>=2", "pyyaml", "duckdb>=2.0.1"]
 
 [project.scripts]
 tda-panel = "tda_panel.cli:app"

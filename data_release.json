@@ -1,0 +1,53 @@
+{
+ "dataset": "tda-ehe",
+ "title": "TDA-EHE derived data: topological panel analysis of county HIV data (Shiny-TDA)",
+ "description": "Precomputed artifacts the Shiny-TDA app reads: per-geography county nerve complexes and display polygons, empirical-Bayes smoothed HIV rates and priors, H0/H1 persistence diagrams, merge trees, vineyards, basin snapshots, bottleneck/Wasserstein distances, the fixed-pair event study and its bootstraps, and the HHS EHE Phase 1 jurisdiction list. Built by the tda-panel pipeline (src/tda_panel, r/) from Data/raw and Data/reference; see docs/DATA_DICTIONARY.md and docs/METHODS.md.",
+ "repository": "https://github.com/seth-meyer/Shiny-TDA",
+ "bucket": "research-data",
+ "data_dir": "Data",
+ "data_access_module": "app/data_access.py",
+ "extracted": "Source files obtained 2026-11-11 to 2026-11-15 (Data/reference/SOURCES.md); derived tables built through 2026-11-15 (CT-a rebuild).",
+ "include": [
+  "derived/geo/*/*.parquet",
+  "derived/geo/*/display.geojson",
+  "derived/smoothed/*.parquet",
+  "derived/diagrams/*.parquet",
+  "derived/basins/*.parquet",
+  "derived/vineyards/*.parquet",
+  "derived/merge_trees/*.parquet",
+  "derived/distances/*.parquet",
+  "derived/event_study/*.parquet",
+  "derived/bootstrap/*.parquet",
+  "reference/ehe_phase1.csv"
+ ],
+ "exclude": ["derived/smoothed/_*"],
+ "never_publish": [],
+ "hold": [],
+ "license": {
+  "data": "CC BY 4.0",
+  "url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Seth Meyer, TDA-EHE derived data (https://github.com/seth-meyer/Shiny-TDA)",
+  "notes": "Derived tables are CC BY 4.0 (README, 'Status and licence'; DECISIONS L-1). Raw inputs come from U.S. federal sources (CDC AtlasPlus, U.S. Census Bureau, HHS) and are not relicensed here. County-level aggregates only; AtlasPlus suppression is carried as obs_status, no individual-level or identifiable data."
+ },
+ "sources": [
+  {"name": "CDC NCHHSTP AtlasPlus: county HIV diagnoses and prevalence, 2008-2024", "url": "https://www.cdc.gov/nchhstp/atlas/", "file": "Data/raw/atlas_all.parquet", "notes": "Alabama HIV appended 2026-11-11 (DECISIONS P0-d)."},
+  {"name": "U.S. Census Bureau, TIGER/Line Shapefiles 2020 (counties); 2024 for the Connecticut planning regions", "url": "https://www2.census.gov/geo/tiger/", "accessed": "2026-11-11; 2026-11-15"},
+  {"name": "U.S. Census Bureau, Cartographic Boundary Files 2020 and 2024, counties 1:20,000,000 (display polygons)", "url": "https://www2.census.gov/geo/tiger/GENZ2020/shp/", "accessed": "2026-11-11; 2026-11-15"},
+  {"name": "U.S. Census Bureau, County Adjacency File, 2025", "url": "https://www.census.gov/geographies/reference-files/time-series/geo/county-adjacency.html", "accessed": "2026-11-11"},
+  {"name": "U.S. Census Bureau, Population Estimates Program, Vintage 2020 evaluation estimates, county totals 2010-2020", "url": "https://www.census.gov/programs-surveys/popest/technical-documentation/research/evaluation-estimates/2020-evaluation-estimates/2010s-counties-total.html", "accessed": "2026-11-11"},
+  {"name": "HHS / HIV.gov, Ending the HIV Epidemic: Counties, Territories, and States (Phase 1 list, updated 2019-02-07)", "url": "https://files.hiv.gov/s3fs-public/Ending-the-HIV-Epidemic-Counties-and-Territories.pdf", "accessed": "2026-11-11", "file": "reference/ehe_phase1.csv"}
+ ],
+ "groups": [
+  {"name": "geo", "patterns": ["derived/geo/*"], "title": "Geographies", "description": "Per geography (national_conus, state_XX with buffer ring): vertices (county <-> vertex_index, flags), edges and triangles of the nerve complex, display polygons (GeoJSON)."},
+  {"name": "smoothed", "patterns": ["derived/smoothed/*"], "title": "Smoothed rates", "description": "smoothed_<method>_w<window>_<geo>: posterior HIV rates per county-year (EB global/local, 1-3 year trailing windows, interval-censored suppressed cells); priors_w<window>_<geo>: the EB priors."},
+  {"name": "diagrams", "patterns": ["derived/diagrams/*"], "title": "Persistence diagrams", "description": "H0/H1 superlevel persistence of f = log smoothed rate on the nerve, per geography, method, window and year."},
+  {"name": "merge_trees", "patterns": ["derived/merge_trees/*"], "title": "Merge trees", "description": "H0 merge trees of the superlevel filtration."},
+  {"name": "vineyards", "patterns": ["derived/vineyards/*"], "title": "Vineyards", "description": "Peaks (H0 classes) matched across years."},
+  {"name": "basins", "patterns": ["derived/basins/*"], "title": "Basins", "description": "Watershed basin assignments and basin tables for the snapshot windows."},
+  {"name": "distances", "patterns": ["derived/distances/*"], "title": "Distances", "description": "Bottleneck/Wasserstein distances between years' diagrams; robustness to the complex (flag, rook)."},
+  {"name": "event_study", "patterns": ["derived/event_study/*"], "title": "Event study", "description": "Fixed-pair event-study coefficients, tests and wild cluster bootstrap (r/event_study_fixed_pairs.R)."},
+  {"name": "bootstrap", "patterns": ["derived/bootstrap/*"], "title": "Bootstraps", "description": "Parametric bootstrap: event study, distance noise floor, pair summaries and draws."},
+  {"name": "reference", "patterns": ["reference/*"], "title": "Reference", "description": "EHE Phase 1 jurisdictions (fips, type) from the HHS list."}
+ ],
+ "verify_column_subsets": {"derived/smoothed/smoothed_*.parquet": ["indicator", "year", "fips"]}
+}
