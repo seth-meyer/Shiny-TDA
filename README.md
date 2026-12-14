@@ -153,3 +153,5 @@ Research code, v1 (November 2026). Results are working results, not peer reviewe
 
 Dependencies keep their own licences. GUDHI's code is MIT, but some of its modules depend on GPL libraries such as CGAL
 ([GUDHI licensing](https://gudhi.github.io/licensing)); check that before redistributing a bundle that includes it.
+
+Created with Posit™ and Shiny®. Posit, RStudio, and Shiny are trademarks of Posit Software, PBC, all rights reserved, and may be registered in the United States Patent and Trademark Office and in other countries.
