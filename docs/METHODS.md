@@ -235,7 +235,7 @@ moments are degenerate and the unit uses the global prior (`local_fallback = Tru
 ## 6. Fixed pairs, the event study and its inference
 
 **Pairs (D8, P5-a).** Let $\mathcal P$ be the finite, non-zero-persistence $H_0$ classes of the diagram of the 2012–2014 pooled
-surface, peak not in a buffer. Each is a pair $p=(v_p,c_p)$ of a peak and its col. $|\mathcal P|=451$; 29 have an EHE peak and
+surface, peak not in a buffer. Each is a pair $p=(v_p,c_p)$ of a peak and its col. $|\mathcal P|=453$; 29 have an EHE peak and
 an untreated col. The window is disjoint from the 2016–2017 selection years by construction (asserted in code and in a test).
 The pairs are then **held fixed**: for every year $t$,
 $$y_{pt}=f_t(v_p)-f_t(c_p),$$
@@ -259,7 +259,7 @@ fixest's default, and `inference.fit` reproduces fixest's estimates to $10^{-13}
 
 **A saturated event study does not respond to trimming the pre-period.** Each $\hat\beta_k$ is a difference-in-differences
 between year $k$ and the reference year. Dropping other years leaves it unchanged on a balanced panel. Restricting to 2012
-onward (P5-n) therefore cannot change the post coefficients (the post $F$ is 5.08 in both); it only removes pre coefficients
+onward (P5-n) therefore cannot change the post coefficients (for $f(\text{peak})$ the post $F$ is 5.16 in both); it only removes pre coefficients
 from the pre-trend test.
 
 **Wild cluster restricted bootstrap (P5-p).** For $H_0:\beta_S=0$ and the statistic $W=\hat\beta_S'\hat V_{SS}^{-1}\hat\beta_S/|S|$:
@@ -269,18 +269,18 @@ from the pre-trend test.
 3. Re-estimate the unrestricted model on $y^*$, with its own $\hat V^*$; compute $W^*$.
 4. $p=\Pr^*(W^*\ge W)$ over 9,999 draws.
 Imposing the null and studentising are what give the procedure good size with few treated clusters (Cameron, Gelbach & Miller
-2008). Here 18 of 47 clusters contain a treated pair.
+2008). Here 18 of 48 clusters contain a treated pair.
 
-**Results** (pre-trend / post, wild $p$): prominence 0.081 / 0.59; suppressed counts at 1: 0.074 / 0.62; at 4: 0.051 / 0.60;
-col published 0.87 / 0.80; adjacent pairs 0.26 / 0.62; $f(\text{peak})$ <0.0001 / 0.0098; $f(\text{col})$ 0.22 / 0.65;
-$f(\text{peak})$ from 2012: 0.0082 / 0.0095. Analytic $p$-values for the prominence pre-trend were 0.0001–0.0003: the difference is
+**Results** (pre-trend / post, wild $p$): prominence 0.17 / 0.59; suppressed counts at 1: 0.14 / 0.66; at 4: 0.12 / 0.58;
+col published 0.87 / 0.55; adjacent pairs 0.20 / 0.83; $f(\text{peak})$ <0.0001 / 0.0091; $f(\text{col})$ 0.37 / 0.53;
+$f(\text{peak})$ from 2012: 0.0052 / 0.0073. Analytic $p$-values for the prominence pre-trend are 0.0006–0.0022: the difference is
 the over-rejection of CR1 with few treated clusters.
 
 **Parametric bootstrap (P5-q).** For each available cell draw $y^*\sim\text{Poisson}(n\hat\theta)$, replace a draw in $\{1,\dots,4\}$ by the
 censored interval $[1,4]$ (the publication rule), re-estimate the prior by censored ML, re-smooth, recompute $H_0$. From
-$B=200$ replicates: sd of fixed-pair prominence (median 0.42; EHE pairs 0.29); for EHE pairs sd of $f(\text{peak})$ 0.06 and of
-$f(\text{col})$ 0.28; sd of an event-study coefficient from count noise alone 0.083 (prominence), 0.029 ($f$(peak)), 0.079
-($f$(col)), against a median clustered se of 0.099. So roughly $(0.083/0.099)^2\approx 0.7$ of a prominence coefficient's
+$B=200$ replicates: sd of fixed-pair prominence (median 0.41; EHE pairs 0.30); for EHE pairs sd of $f(\text{peak})$ 0.06 and of
+$f(\text{col})$ 0.30; sd of an event-study coefficient from count noise alone 0.084 (prominence), 0.028 ($f$(peak)), 0.078
+($f$(col)), against a median clustered se of 0.099. So roughly $(0.084/0.099)^2\approx 0.7$ of a prominence coefficient's
 sampling variance is count noise and suppression, almost all of it at the col. The replicates resample around $\hat\theta$, which
 is already shrunk, and are shrunk again: their means are not centred on the estimates, and only their spreads are used.
 
@@ -307,7 +307,7 @@ A common shift is not a small perturbation in this metric: once it exceeds half 
 send to the diagonal, so distances between uncentered diagrams saturate and mean nothing. Hence centering (D6).
 
 **Noise floor.** $\phi=\operatorname{median}_{b,t}\,d_B(\mathrm{Dgm}f_t^{*b},\mathrm{Dgm}f_t)$ over bootstrap replicates $b$ and years $t$: 0.46
-(5–95%: 0.35–0.72). Median $d_B$ between consecutive years: 0.39; 13 of 16 steps are $\le\phi$. Median prominence: about 0.4.
+(5–95%: 0.35–0.74). Median $d_B$ between consecutive years: 0.39; 13 of 16 steps are $\le\phi$. Median prominence: about 0.4.
 Year-to-year movement of the national annual $H_0$ diagram is mostly within count noise.
 
 **Robustness to the complex** (annual; bottleneck distance from the nerve diagram, median over years / maximum): flag complex
